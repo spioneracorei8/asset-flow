@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package nitiflow.platform.v1;
+
+import "nitiflow/platform/v1/notification.proto";
+
+option go_package = "nitiflow/gen/go/nitiflow/platform/v1;platformv1";
+
+// NotificationRequested — command on topic platform.notification-command.v1, written to the producer's
+// outbox in the business transaction (spec/06 §4, spec/15 §6). Use a template code from spec/06 §4.1;
+// topic/description are used only when template_code is empty.
+message NotificationRequested {
+  string template_code = 1;
+  map<string, string> params = 2;
+  string topic = 3;
+  string description = 4;
+  string redirect_to = 5;
+  string notification_type = 6; // <= 20 chars
+  string severity = 7; // INFO | ACTION_REQUIRED | WARNING
+  string ref_id = 8;
+  Target target = 9;
+  repeated string attachment_file_ids = 10;
+  string dedup_key = 11; // optional: same key within 24 h creates nothing new (job alerts)
+  int32 project_id = 12;
+}
+
+// NotificationCreated — broadcast on platform.notification-push.v1 to every platform replica (no consumer group).
+message NotificationCreated {
+  string notification_id = 1;
+  string target_user_id = 2;
+}
+
+// FileAttachRequested / FileDetachRequested — commands on topic platform.file-command.v1 (key = owner id).
+// The owner validates the files synchronously with FileService/GetFile before committing.
+message FileAttachRequested {
+  repeated string file_ids = 1;
+  string owner_service = 2;
+  string owner_type = 3;
+  string owner_id = 4;
+}
+
+message FileDetachRequested {
+  repeated string file_ids = 1;
+  string owner_service = 2;
+  string owner_type = 3;
+  string owner_id = 4;
+}

@@ -1,0 +1,217 @@
+syntax = "proto3";
+
+package nitiflow.ledger.v1;
+
+import "nitiflow/common/v1/common.proto";
+
+option go_package = "nitiflow/gen/go/nitiflow/ledger/v1;ledgerv1";
+
+// PostingService implements the Prepare/Confirm protocol (spec/01 §4.4, spec/28).
+// Callers allowed (mTLS allow-list): receivable, payable, ledger.
+service PostingService {
+  rpc Prepare(PrepareRequest) returns (PrepareResponse);
+  // Owners confirm through the Kafka command nitiflow.ledger.v1.ConfirmPostingCommand (spec/15 §6);
+  // this RPC exists for operators and contract tests only.
+  rpc Confirm(ConfirmRequest) returns (ConfirmResponse);
+  rpc Cancel(CancelRequest) returns (CancelResponse);
+  rpc PrepareReversal(PrepareReversalRequest) returns (PrepareReversalResponse);
+  rpc Preview(PreviewRequest) returns (PreviewResponse);
+  rpc GetJournalsBySource(GetJournalsBySourceRequest) returns (GetJournalsBySourceResponse);
+}
+
+// PostingOwnerService is implemented by every service that prepares postings,
+// so the ledger sweeper can resolve PENDING postings.
+service PostingOwnerService {
+  rpc Resolve(ResolveRequest) returns (ResolveResponse);
+}
+
+enum DocumentType {
+  DOCUMENT_TYPE_UNSPECIFIED = 0;
+  DOCUMENT_TYPE_INVOICE = 1;
+  DOCUMENT_TYPE_RECEIPT = 2;
+  DOCUMENT_TYPE_PO = 3;
+  DOCUMENT_TYPE_PV = 4;
+  DOCUMENT_TYPE_PA = 5;
+  DOCUMENT_TYPE_JV = 6;
+  DOCUMENT_TYPE_PC = 7;
+  DOCUMENT_TYPE_ADV = 8;
+}
+
+enum Side {
+  SIDE_UNSPECIFIED = 0;
+  SIDE_DEBIT = 1;
+  SIDE_CREDIT = 2;
+}
+
+enum PostingState {
+  POSTING_STATE_UNSPECIFIED = 0;
+  POSTING_STATE_PENDING = 1;
+  POSTING_STATE_POSTED = 2;
+  POSTING_STATE_VOIDED = 3;
+}
+
+message SourceRef {
+  string ref_module = 1; // INVOICE, RECEIPT, PO, PV, PA, PC, ADV, CLEAR, JV, CN, DN
+  string ref_doc_id = 2; // uuid
+  string ref_doc_number = 3;
+}
+
+// AmountLine carries amounts per source line; the engine maps them to legs via GL config.
+message AmountLine {
+  int32 source_coa_id = 1; // gl_code key of GL config
+  map<string, nitiflow.common.v1.Money> amounts = 2; // key = account_type_gl, e.g. "GTOTAL", "VAT", "EXVAT"
+  string description = 3;
+}
+
+// ExtraLeg is a ready-made leg that bypasses GL config.
+message ExtraLeg {
+  int32 coa_id = 1;
+  Side side = 2;
+  nitiflow.common.v1.Money amount = 3;
+  string description = 4;
+}
+
+message PostingDocument {
+  SourceRef source = 1;
+  int32 version = 2;
+  string doc_number = 3; // supplied by caller
+  int32 doc_no_profile_id = 4;
+  string doc_no_type = 5; // AR, AP, JV
+  string gl_type = 6;
+  nitiflow.common.v1.Date posting_date = 7;
+  string description = 8;
+  repeated AmountLine amount_lines = 9;
+  repeated ExtraLeg extra_legs = 10;
+  string customer_id = 11;
+  string vendor_id = 12;
+  string unit_id = 13;
+  string house_no = 14;
+  string vendor_customer_name = 15;
+  repeated SourceRef extra_refs = 16;
+}
+
+message PrepareRequest {
+  string idempotency_key = 1; // "<module>:<doc_id>:<version>"
+  string owner_service = 2;
+  int32 project_id = 3;
+  DocumentType document_type = 4;
+  bool is_ar = 5;
+  bool manual = 6; // true = extra legs only, no idempotency by source (card recurring, adjust)
+  repeated PostingDocument documents = 7; // max 200
+}
+
+message PreparedJournal {
+  string journal_id = 1;
+  string doc_number = 2;
+  SourceRef source = 3;
+  nitiflow.common.v1.Money total_debit = 4;
+  nitiflow.common.v1.Money total_credit = 5;
+  bool already_posted = 6;
+}
+
+message PrepareResponse {
+  string posting_id = 1;
+  PostingState state = 2;
+  repeated PreparedJournal journals = 3;
+}
+
+message ConfirmRequest {
+  string posting_id = 1;
+}
+
+message ConfirmResponse {
+  PostingState state = 1;
+}
+
+message CancelRequest {
+  string posting_id = 1;
+  string reason = 2;
+}
+
+message CancelResponse {
+  PostingState state = 1;
+}
+
+message PrepareReversalRequest {
+  string idempotency_key = 1;
+  string owner_service = 2;
+  int32 project_id = 3;
+  SourceRef source = 4;
+  int32 cancel_profile_id = 5;
+  string cancel_doc_number = 6;
+  nitiflow.common.v1.Date posting_date = 7;
+  string reason = 8;
+}
+
+message PrepareReversalResponse {
+  string posting_id = 1;
+  PostingState state = 2;
+  repeated PreparedJournal journals = 3;
+}
+
+message PreviewRequest {
+  int32 project_id = 1;
+  DocumentType document_type = 2;
+  bool is_ar = 3;
+  repeated PostingDocument documents = 4;
+}
+
+message PreviewLeg {
+  int32 coa_id = 1;
+  string coa_code = 2;
+  string coa_name = 3;
+  nitiflow.common.v1.Money debit = 4;
+  nitiflow.common.v1.Money credit = 5;
+  string description = 6;
+  string account_type_gl = 7;
+  bool is_reverse_group = 8;
+}
+
+message PreviewResponse {
+  repeated PreviewLeg legs = 1;
+  nitiflow.common.v1.Money total_debit = 2;
+  nitiflow.common.v1.Money total_credit = 3;
+  bool balanced = 4;
+}
+
+message GetJournalsBySourceRequest {
+  SourceRef source = 1;
+}
+
+message JournalLine {
+  int32 line_no = 1;
+  int32 coa_id = 2;
+  string coa_code = 3;
+  string coa_name = 4;
+  nitiflow.common.v1.Money debit = 5;
+  nitiflow.common.v1.Money credit = 6;
+  string description = 7;
+}
+
+message Journal {
+  string id = 1; // journal.id (uuid)
+  string doc_number = 2;
+  nitiflow.common.v1.Date posting_date = 3;
+  PostingState state = 4;
+  bool is_reversed = 5;
+  repeated JournalLine lines = 6;
+}
+
+message GetJournalsBySourceResponse {
+  repeated Journal journals = 1;
+}
+
+message ResolveRequest {
+  string posting_id = 1;
+  SourceRef source = 2;
+}
+
+enum ResolveOutcome {
+  RESOLVE_OUTCOME_UNSPECIFIED = 0;
+  RESOLVE_OUTCOME_COMMITTED = 1;
+  RESOLVE_OUTCOME_ABSENT = 2;
+}
+
+message ResolveResponse {
+  ResolveOutcome outcome = 1;
+}

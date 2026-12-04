@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package nitiflow.platform.v1;
+
+option go_package = "nitiflow/gen/go/nitiflow/platform/v1;platformv1";
+
+// FileService owns MinIO access (spec/06). Owners attach/detach files by publishing
+// nitiflow.platform.v1.FileAttachRequested / FileDetachRequested to platform.file-command.v1 (spec/15 §6).
+service FileService {
+  rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
+  rpc GetDownloadUrl(GetDownloadUrlRequest) returns (GetDownloadUrlResponse);
+  rpc PutObject(stream PutObjectRequest) returns (PutObjectResponse);
+  rpc GetFile(GetFileRequest) returns (GetFileResponse);
+}
+
+message CreateUploadRequest {
+  string purpose = 1;
+  string file_name = 2;
+  string content_type = 3;
+  int64 size_bytes = 4;
+  bytes sha256 = 5;
+}
+
+message CreateUploadResponse {
+  string file_id = 1;
+  string upload_url = 2;
+  map<string, string> required_headers = 3;
+  string expires_at = 4;
+}
+
+message CompleteUploadRequest {
+  string file_id = 1;
+}
+
+message CompleteUploadResponse {
+  string status = 1; // READY or REJECTED
+  string reject_reason_th = 2;
+}
+
+message GetDownloadUrlRequest {
+  string file_id = 1;
+  int32 ttl_seconds = 2; // max 300
+  bool inline = 3;
+}
+
+message GetDownloadUrlResponse {
+  string url = 1;
+  string expires_at = 2;
+}
+
+message PutObjectRequest {
+  oneof part {
+    PutObjectHeader header = 1;
+    bytes chunk = 2;
+  }
+}
+
+message PutObjectHeader {
+  string purpose = 1;
+  string file_name = 2;
+  string content_type = 3;
+  string owner_service = 4;
+  string owner_type = 5;
+  string owner_id = 6;
+}
+
+message PutObjectResponse {
+  string file_id = 1;
+  int64 size_bytes = 2;
+}
+
+message GetFileRequest {
+  string file_id = 1;
+}
+
+message GetFileResponse {
+  string file_id = 1;
+  string purpose = 2;
+  string original_name = 3;
+  string content_type = 4;
+  int64 size_bytes = 5;
+  string status = 6;
+  string owner_service = 7;
+  string owner_type = 8;
+  string owner_id = 9;
+}

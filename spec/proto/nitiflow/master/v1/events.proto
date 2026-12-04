@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package nitiflow.master.v1;
+
+option go_package = "nitiflow/gen/go/nitiflow/master/v1;masterv1";
+
+// Full-state snapshots published to compacted topics (spec/15 §6) on every change of the entity,
+// in the same transaction as the change. Consumers keep read-only ref_* copies and ignore a snapshot
+// whose row_version is not newer than the stored one. Snapshots never carry personal data such as
+// national ID, phone, e-mail or full bank account numbers (spec/03 §5).
+
+// ProjectSnapshot — topic master.project.v1, key = project id.
+message ProjectSnapshot {
+  int32 id = 1;
+  string project_code = 2;
+  string name_th = 3;
+  string name_en = 4;
+  int32 company_id = 5;
+  int32 bu_id = 6;
+  string project_type = 7; // HIGH_RISE | LOW_RISE
+  int32 status_id = 8;
+  int32 dimension_id = 9;
+  bool is_vat = 10;
+  bool is_developer = 11;
+  string ap_invoice_customer_id = 12;
+  string water_rate = 13; // decimal string
+  bool is_active = 14;
+  bool is_deleted = 15;
+  int32 row_version = 16;
+  int32 common_fee_period_months = 17; // months of the common-fee collection period (0 = none/inactive), spec/20 §2
+  int32 water_period_months = 18; // months of the water collection period (0 = none/inactive)
+  string source = 19; // CRM | IMPORTED | MANUAL
+}
+
+// UnitSnapshot — topic master.unit.v1, key = unit id.
+message UnitSnapshot {
+  string id = 1;
+  int32 project_id = 2;
+  string house_no = 3;
+  string unit_no = 4;
+  string building = 5;
+  string floor = 6;
+  string area = 7; // decimal string
+  int32 unit_status_id = 8;
+  string ownership_transfer_date = 9; // YYYY-MM-DD or empty
+  bool is_deleted = 10;
+  int32 row_version = 11;
+}
+
+// CustomerSnapshot — topic master.customer.v1, key = customer id. No identity number, phone or e-mail.
+message CustomerSnapshot {
+  string id = 1;
+  string customer_code = 2;
+  string customer_type = 3;
+  string title = 4;
+  string first_name = 5;
+  string last_name = 6;
+  bool is_active = 7;
+  int32 row_version = 8;
+}
+
+// VendorSnapshot — topic master.vendor.v1, key = vendor id. Tax id excluded (a person's tax id is a national ID).
+message VendorSnapshot {
+  string id = 1;
+  string vendor_code = 2;
+  int32 business_type = 3; // 1 person, 2 juristic, 3 foreign
+  string name_th = 4;
+  string name_en = 5;
+  bool is_head_office = 6;
+  string branch_code = 7;
+  int32 vat_type_id = 8;
+  string default_wht_type_code = 9;
+  string approval_status = 10;
+  bool is_active = 11;
+  int32 row_version = 12;
+}
+
+// ProjectCoaSnapshot — topic master.project-coa.v1, key = project COA id.
+message ProjectCoaSnapshot {
+  string id = 1;
+  int32 project_id = 2;
+  int32 coa_id = 3;
+  bool is_ar = 4;
+  string name = 5;
+  int32 coa_advance_id = 6;
+  bool is_vat = 7;
+  int32 vat_id = 8;
+  int32 account_type_id = 9;
+  bool is_fines = 10;
+  bool is_water = 11;
+  bool is_project_common = 12;
+  bool is_ac = 13;
+  bool is_petty_cash = 14;
+  bool is_recurring = 15;
+  bool is_active = 16;
+  bool is_deleted = 17;
+  int32 row_version = 18;
+}
+
+// BankAccountSnapshot — topic master.bank-account.v1, key = project bank account id. Account number: last 4 digits only.
+message BankAccountSnapshot {
+  int32 id = 1;
+  int32 project_id = 2;
+  int32 purpose_id = 3; // 1 receive, 2 pay
+  int32 bank_id = 4;
+  string bank_short_name = 5;
+  string account_no_last4 = 6;
+  string account_name = 7;
+  string account_type = 8;
+  int32 coa_id = 9;
+  int32 balance_coa_id = 10;
+  bool is_main = 11;
+  bool is_credit_card = 12;
+  bool is_closed = 13;
+  string closed_date = 14; // YYYY-MM-DD or empty
+  bool is_deleted = 15;
+  int32 row_version = 16;
+}

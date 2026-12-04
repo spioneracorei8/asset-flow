@@ -1,0 +1,3 @@
+spec/12-master-unit-customer-import.md:27: spec/10 §6 not found in 10-data-model-migration.md
+spec/01-architecture.md:145: spec/28 §9 not found in 28-gl-posting-engine.md
+total issues 2

@@ -1,0 +1,17 @@
+# Security checklist (go-live blocker)
+- [ ] Keycloak hardened per `spec/03 §1–2`; admin console only on admin network; master realm break-glass with WebAuthn.
+- [ ] MFA enforced for privileged roles (test with each role).
+- [ ] Tokens never reach the browser (inspect storage, network); session cookie `__Host-` + HttpOnly + Secure.
+- [ ] CSP with nonce, HSTS, other headers present (securityheaders scan A).
+- [ ] Every RPC has authz; automated test proves deny for a user without the key and for out-of-scope projects.
+- [ ] Auditor role cannot mutate anything (automated sweep over all mutating RPCs).
+- [ ] mTLS between services; NetworkPolicies default deny; only web + Keycloak exposed.
+- [ ] Kafka (`spec/15 §9`): mTLS on client, inter-broker and controller listeners (TLS 1.3); deny-by-default ACLs generated from the topic catalogue — automated test: every service can produce/consume only its listed topics, a client without a CA-signed certificate cannot connect; `auto.create.topics.enable=false`; broker volumes encrypted; no Kafka port reachable outside the cluster network; Kafka UI (if any) read-only behind Keycloak on the admin network.
+- [ ] Kafka messages contain no national ID, phone, e-mail or full bank account numbers (automated scan of golden event samples + a sample of production topics in UAT).
+- [ ] PII encrypted + masked; reveal audited; logs contain no PII/tokens (log sampling review).
+- [ ] Upload pipeline rejects EICAR, wrong magic bytes, oversized files; downloads expire ≤ 5 min.
+- [ ] Excel exports neutralise formula injection.
+- [ ] Secrets in Vault/SOPS; rotation procedure tested; legacy hard-coded NextAuth secret rotated.
+- [ ] Dependencies: 0 high/critical CVEs; images non-root, read-only FS, no shell.
+- [ ] Backups encrypted; restore drill done; PITR within RPO 15 min / RTO 4 h (confirm targets with owner).
+- [ ] Pen-test performed, findings fixed or accepted in writing.

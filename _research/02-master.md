@@ -1,0 +1,22 @@
+# MASTER notes (PRD+code)
+Legacy issue to report: web/backoffice/src/proxy.ts hardcodes NextAuth secret in source (do not echo value). Deny `database/` folder reads until user OKs.
+Menus codes: todo-list ar invoice receipt statement purchase-order pa pv direct-po petty-cash adv-payment textfile adj-account card-recurring cheque-account coa-account period-close report-template tax-account account-management role-management user-management bankbranch config-gl customer import-new-project project unit validate-ar vendor report statement-report send-finance-report report-1..28
+Permission keys: view create update approval cancel delete reject print send_mail export submit save_draft import download post_gl preview_gl make_a_copy reverse activate deactivate approval:vm_bm approval:rm approval:pm approval:acc view:accounting view:finance view:management + tab keys action:detail (unit_*, customer_*, project_*), export_deed
+Project tabs: general, area, committee, cal_common_fee(ใบต้นทาง), accounting, income_type, expense_type, contract(AP), contract-party(AR), phone, bank, history
+- Project general: CRM-origin project locks project_code/profit_center/cost_center (v2: no CRM -> origin flag still kept as source=IMPORTED; lock rule preserved via is_locked_source)
+- Area: CRM-origin editable only common area, shop area, shop count; validations: transferred area <= total; transferred rooms <= total units; juristic_ratio+developer_ratio <= 100
+- Committee: position, customer, file(s) required; auto-populate house no/phone/email; juristic_board(+file many)
+- ใบต้นทาง: lowrise 3 parts (manage=cal_type1, land dept=cal_type2, file), highrise 2 parts; edit => inactive old + insert version+1; type2>=type1; lowrise public service fee must equal common fee
+- Accounting: common_fee_rate XOR lump sum (other set 0); period, day/month; water rate, meter maintenance, treatment; decoration deposit; petty cash limit + holder; discount condition; fines: 1 per income type except highrise common fee (many but no dup fine); fine due date vs custom; demand fee(ค่าทวงถาม) + rate; mas_fine filtered by is_common_fee + dimension
+- Income/expense types (project COA): request flow DRAFT->PENDING->APPROVED/REJECTED; dup coa per project per is_ar; no new request while PENDING; delete direct by approver; seeded from mas_coa_template
+- accounting period config up to 4 (start day/month, end day/month, effective from/to); first required
+- Bank: invoice type bill_payment/cross_bank/barcode(+genbarcode condition); receive/pay tabs; exactly one main per purpose; exactly one credit card acct for receive; closed needs expire date; can't delete main w/o replacement
+- Contract AP: approval (CREATE/UPDATE/DELETE request, one PENDING per contract), min 1 file max 5 x10MB pdf/png/jpg; amount 0.01..9,999,999,999.99 2dp; installments autogen; renew/terminate; installment -> PO job; end>start
+- Contract party AR: same approval; installments -> invoice job; terminate (ACTIVE only, date within range, reason<=500, void installments w/o invoice after date); renew extend / renew new (contract_no -Rn suffix, old=EXPIRED, lineage <=100); rounding at last installment; 409 CONTRACT_STATE_CHANGED
+- Vendor: business type 1 person/2 juristic(HQ/branch)/3 foreigner; code V01XXXXXX..; dup tax id (+branch for non HQ) ; approval flow draft/pending/approved/rejected; cannot edit code/type/taxid; multiple bank accts w/ docs; only approver role (BOC) approve/reject; inactive while pending
+- Customer: type resident/customer; identity type 1 citizen/tax 2 passport 3 none(MOCKUP); 4 address types w/ same-as refs; dup identity; immutable code/identity; inactive needs reason; tabs info, units, outstanding, payment history, invoice history, log
+- Unit: info (locked for CRM), residents, ownership history (files), resident history, outstanding (prosecute flag); owner sequence; transfer ownership; block delete if outstanding
+- GL config: unique combo(document_type, gl_code, dimension, is_ar, is_juristic, is_vat, is_developer); account rows 1..50 (DEBIT/CREDIT, pair code); audit in tx
+- Bank branch: unique bank_id+branch_code; search required before list
+- Role mgmt: code ^[A-Za-z0-9_-]{1,50}$, name<=200, desc<=500, duplicate(copy), status toggle with user-count warning
+- User mgmt: signature upload PNG/JPG <=2MB <=500x500 magic-bytes; self-deactivate forbidden; deactivate => kill sessions; scope all/bu/projects

@@ -1,0 +1,165 @@
+syntax = "proto3";
+
+package nitiflow.receivable.v1;
+
+import "nitiflow/common/v1/common.proto";
+
+option go_package = "nitiflow/gen/go/nitiflow/receivable/v1;receivablev1";
+
+// InvoiceService (spec/20). Example of a domain API shape; P07 completes the remaining RPCs
+// (credit/debit notes, carry-forward, print, export, drafts) following the same conventions.
+service InvoiceService {
+  rpc ListInvoices(ListInvoicesRequest) returns (ListInvoicesResponse);
+  rpc GetInvoice(GetInvoiceRequest) returns (GetInvoiceResponse);
+  rpc CreateInvoices(CreateInvoicesRequest) returns (CreateInvoicesResponse);
+  rpc CancelInvoices(CancelInvoicesRequest) returns (CancelInvoicesResponse);
+  rpc ApproveCancelRequest(ApproveCancelRequestRequest) returns (ApproveCancelRequestResponse);
+  rpc RejectCancelRequest(RejectCancelRequestRequest) returns (RejectCancelRequestResponse);
+}
+
+enum InvoiceStatus {
+  INVOICE_STATUS_UNSPECIFIED = 0;
+  INVOICE_STATUS_DRAFT = 1;
+  INVOICE_STATUS_WAITING = 2;
+  INVOICE_STATUS_PARTIAL = 3;
+  INVOICE_STATUS_PAID = 4;
+  INVOICE_STATUS_OVERDUE = 5;
+  INVOICE_STATUS_CANCELLED = 6;
+  INVOICE_STATUS_CANCEL_REQUESTED = 7;
+}
+
+enum InvoiceSortBy {
+  INVOICE_SORT_BY_UNSPECIFIED = 0;
+  INVOICE_SORT_BY_DOC_NUMBER = 1;
+  INVOICE_SORT_BY_INVOICE_DATE = 2;
+  INVOICE_SORT_BY_DUE_DATE = 3;
+  INVOICE_SORT_BY_TOTAL = 4;
+}
+
+message InvoiceSummary {
+  string id = 1; // invoice.id (uuid)
+  string doc_number = 2;
+  nitiflow.common.v1.Date invoice_date = 3;
+  nitiflow.common.v1.Date due_date = 4;
+  string house_no = 5;
+  string customer_name = 6;
+  int32 invoice_type_id = 7;
+  nitiflow.common.v1.Money total_amount = 8;
+  nitiflow.common.v1.Money outstanding_amount = 9;
+  InvoiceStatus status = 10;
+}
+
+message ListInvoicesRequest {
+  repeated int32 project_ids = 1;
+  repeated InvoiceStatus statuses = 2;
+  string doc_number_from = 3;
+  string doc_number_to = 4;
+  string unit_id = 5;
+  string customer_id = 6;
+  int32 invoice_type_id = 7;
+  nitiflow.common.v1.Date invoice_date_from = 8;
+  nitiflow.common.v1.Date invoice_date_to = 9;
+  nitiflow.common.v1.Date due_date_from = 10;
+  nitiflow.common.v1.Date due_date_to = 11;
+  InvoiceSortBy sort_by = 12;
+  nitiflow.common.v1.SortOrder sort_order = 13;
+  nitiflow.common.v1.PageRequest page = 14;
+}
+
+message ListInvoicesResponse {
+  repeated InvoiceSummary invoices = 1;
+  nitiflow.common.v1.PageResponse page = 2;
+  map<int32, int64> status_counts = 3;
+}
+
+message InvoiceLine {
+  int32 line_no = 1;
+  string project_coa_id = 2;
+  string description = 3;
+  nitiflow.common.v1.Date period_from = 4;
+  nitiflow.common.v1.Date period_to = 5;
+  string quantity = 6;
+  string unit_price = 7;
+  nitiflow.common.v1.Money amount = 8;
+  nitiflow.common.v1.Money vat_amount = 9;
+  nitiflow.common.v1.Money total_amount = 10;
+  nitiflow.common.v1.Money outstanding_amount = 11;
+  string id = 12; // invoice_line.id (uuid)
+}
+
+message Invoice {
+  InvoiceSummary summary = 1;
+  int32 project_id = 2;
+  nitiflow.common.v1.Date posting_date = 3;
+  repeated InvoiceLine lines = 4;
+  nitiflow.common.v1.Money advance_used_amount = 5;
+  int32 prosecute_status = 6;
+  repeated string allowed_actions = 7;
+  nitiflow.common.v1.AuditInfo audit = 8;
+}
+
+message GetInvoiceRequest {
+  string invoice_id = 1;
+}
+
+message GetInvoiceResponse {
+  Invoice invoice = 1;
+}
+
+message NewInvoice {
+  string unit_id = 1;
+  string customer_id = 2;
+  int32 invoice_type_id = 3;
+  nitiflow.common.v1.Date invoice_date = 4;
+  nitiflow.common.v1.Date due_date = 5;
+  nitiflow.common.v1.Date posting_date = 6;
+  repeated InvoiceLine lines = 7;
+  repeated string attachment_file_ids = 8;
+}
+
+message CreateInvoicesRequest {
+  int32 project_id = 1;
+  repeated NewInvoice invoices = 2; // max 2000; > 50 runs asynchronously
+}
+
+message CreateInvoicesResponse {
+  repeated string invoice_ids = 1; // synchronous case
+  string operation_id = 2; // asynchronous case
+}
+
+enum CancelMode {
+  CANCEL_MODE_UNSPECIFIED = 0;
+  CANCEL_MODE_INCLUDE = 1;
+  CANCEL_MODE_ALL = 2;
+}
+
+message CancelInvoicesRequest {
+  CancelMode mode = 1;
+  repeated string invoice_ids = 2;
+  ListInvoicesRequest filter = 3;
+  repeated string excluded_ids = 4;
+  nitiflow.common.v1.Date posting_date = 5;
+  string reason = 6;
+}
+
+message CancelInvoicesResponse {
+  repeated nitiflow.common.v1.ItemResult results = 1;
+  string operation_id = 2;
+}
+
+message ApproveCancelRequestRequest {
+  repeated string invoice_ids = 1;
+}
+
+message ApproveCancelRequestResponse {
+  repeated nitiflow.common.v1.ItemResult results = 1;
+}
+
+message RejectCancelRequestRequest {
+  repeated string invoice_ids = 1;
+  string reason = 2;
+}
+
+message RejectCancelRequestResponse {
+  repeated nitiflow.common.v1.ItemResult results = 1;
+}

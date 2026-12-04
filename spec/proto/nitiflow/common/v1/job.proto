@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package nitiflow.common.v1;
+
+import "nitiflow/common/v1/common.proto";
+
+option go_package = "nitiflow/gen/go/nitiflow/common/v1;commonv1";
+
+// JobService is implemented by every service that runs scheduled jobs (spec/01 §9, spec/08).
+service JobService {
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc RunJob(RunJobRequest) returns (RunJobResponse);
+  rpc ListJobExecutions(ListJobExecutionsRequest) returns (ListJobExecutionsResponse);
+  rpc UpdateJobSchedule(UpdateJobScheduleRequest) returns (UpdateJobScheduleResponse);
+}
+
+message Job {
+  string job_code = 1;
+  string cron_expr = 2;
+  bool enabled = 3;
+  string last_status = 4;
+  string last_started_at = 5;
+}
+
+message ListJobsRequest {}
+
+message ListJobsResponse {
+  repeated Job jobs = 1;
+}
+
+message RunJobRequest {
+  string job_code = 1;
+  map<string, string> params = 2; // e.g. project_ids, as_of_date, period
+}
+
+message RunJobResponse {
+  string execution_id = 1;
+}
+
+message JobExecution {
+  string id = 1;
+  string job_code = 2;
+  int32 attempt = 3;
+  string trigger_type = 4;
+  string status = 5;
+  string started_at = 6;
+  string finished_at = 7;
+  bytes summary_json = 8;
+  string error_message = 9;
+}
+
+message ListJobExecutionsRequest {
+  string job_code = 1;
+  PageRequest page = 2;
+}
+
+message ListJobExecutionsResponse {
+  repeated JobExecution executions = 1;
+  PageResponse page = 2;
+}
+
+message UpdateJobScheduleRequest {
+  string job_code = 1;
+  string cron_expr = 2;
+  bool enabled = 3;
+}
+
+message UpdateJobScheduleResponse {
+  Job job = 1;
+}

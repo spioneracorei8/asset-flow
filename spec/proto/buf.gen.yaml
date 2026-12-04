@@ -1,0 +1,13 @@
+version: v2
+plugins:
+  # Go messages + connect-go handlers/clients (gRPC protocol on the wire)
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+    opt: paths=source_relative
+  - remote: buf.build/connectrpc/go
+    out: gen/go
+    opt: paths=source_relative
+  # TypeScript for the Next.js BFF (server-side only)
+  - remote: buf.build/bufbuild/es
+    out: gen/ts
+    opt: target=ts
