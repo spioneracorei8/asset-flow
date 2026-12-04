@@ -8,9 +8,9 @@ Legacy: `file-service` (MinIO wrapper), `notification-service` (`log_notificatio
 ## 1. Buckets
 | Bucket | Content | Versioning | Object lock |
 |---|---|---|---|
-| `nf-docs` | accounting documents & attachments | on | governance 10 y for purposes marked *archive* |
-| `nf-work` | imports, exports, report outputs, temp | on | none; lifecycle delete after 7 days |
-| `nf-public-assets` | logos, signature images rendered into PDFs (private too — "public" means non-personal) | on | none |
+| `af-docs` | accounting documents & attachments | on | governance 10 y for purposes marked *archive* |
+| `af-work` | imports, exports, report outputs, temp | on | none; lifecycle delete after 7 days |
+| `af-public-assets` | logos, signature images rendered into PDFs (private too — "public" means non-personal) | on | none |
 All buckets private, SSE-S3 (KMS key from MinIO KES or static key in dev), bucket policy denies non-TLS.
 
 ## 2. File purposes (whitelist — anything else is rejected)
@@ -86,16 +86,16 @@ Subjects are the legacy texts (`%s` = placeholder). Recipients become role/proje
 | `REPORT_STATEMENT` | `ข้อมูลรายงาน Statement ณ วันที่ %s` | job 23 | Finance | scheduler |
 | `REPORT_INV_LOWRISE` | `ข้อมูลรายงานใบแจ้งหนี้แนวราบ ประจำวันที่ %s` | job 24 | configured roles | scheduler |
 | `REPORT_COMMON_FEE` | (legacy `domain.CommonFeeCollectionSubject`) | job 25 | configured roles | scheduler |
-| `PROJECT_NEW` | `แจ้งโครงการใหม่ประจำวันที่ %s` | project created/imported (legacy: CRM daily) | AdminNF, Accounting | master |
+| `PROJECT_NEW` | `แจ้งโครงการใหม่ประจำวันที่ %s` | project created/imported (legacy: CRM daily) | AdminAF, Accounting | master |
 Each template is seeded in `platform.notification_template`; tests assert the rendered subject for one example per code.
 
 ## 5. Audit viewer
-Every service writes `audit_log` in the business transaction (authoritative copy) and, in the same transaction, `AuditRecorded` to its outbox (topic `<svc>.audit.v1`). Platform's consumer `platform.audit-index` stores it in `platform.audit_event` (id = source audit id, so re-delivery is ignored). `AuditService/Search` queries `audit_event` by entity, user, project, date range, action (indexes in `spec/db/60_platform.sql`). Auditor and AdminNF only. Export to Excel (≤ 50,000 rows). A reconciliation job (`AUDIT_INDEX_RECONCILE`, daily) compares per-service daily counts with `audit_event` and reports gaps in the job summary.
+Every service writes `audit_log` in the business transaction (authoritative copy) and, in the same transaction, `AuditRecorded` to its outbox (topic `<svc>.audit.v1`). Platform's consumer `platform.audit-index` stores it in `platform.audit_event` (id = source audit id, so re-delivery is ignored). `AuditService/Search` queries `audit_event` by entity, user, project, date range, action (indexes in `spec/db/60_platform.sql`). Auditor and AdminAF only. Export to Excel (≤ 50,000 rows). A reconciliation job (`AUDIT_INDEX_RECONCILE`, daily) compares per-service daily counts with `audit_event` and reports gaps in the job summary.
 
 ## 6. Retention (PDPA + Thai accounting law)
 | Data | Keep | Then |
 |---|---|---|
-| Accounting documents, JV, attachments (*archive* purposes) | 10 years after fiscal year end (law requires ≥ 5; company policy may extend) | delete after approval workflow by AdminNF |
+| Accounting documents, JV, attachments (*archive* purposes) | 10 years after fiscal year end (law requires ≥ 5; company policy may extend) | delete after approval workflow by AdminAF |
 | Audit logs | 10 years | archive to cold storage |
 | Notifications | 1 year | delete |
 | Work files (imports, exports, reports) | 7 days | lifecycle delete |

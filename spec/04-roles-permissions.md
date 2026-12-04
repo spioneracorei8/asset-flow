@@ -27,7 +27,7 @@ Canonical role codes (v2 stores these; legacy aliases are accepted only by the o
 | `BuildingManager` | ผู้จัดการอาคาร (BM) | `SMN-Buildingmg` | BM/VM |
 | `OnsiteAdmin` | เจ้าหน้าที่ธุรการประจำโครงการ | `SMN-Officer` | On-site |
 | `BocSmart` | BOC Supervisor | `ssm_sf_admin` | Back office |
-| `AdminNF` | ผู้ดูแลระบบ NitiFlow | `SMN-Admin` | Admin |
+| `AdminAF` | ผู้ดูแลระบบ Asset Flow | `SMN-Admin` | Admin |
 | `Auditor` | ผู้ตรวจสอบ | `SMN-Auditor` | Audit (read-only) |
 | `CallCenter` | Call Center | `CallCenter-Agent` | Service |
 | `LegalManager` | ผู้จัดการฝ่ายกฎหมาย | `ssm_legalmanager` | Legal |
@@ -93,7 +93,7 @@ ORDER BY 1, 3, 4;
 ```
 `identity` imports this CSV through `migrate-permissions` (maps legacy role codes via §1, legacy keys to `<menu>:<action>`), prints unmapped rows, and refuses to finish while any row is unmapped.
 
-For a **fresh install without legacy data**, P03 proposes a default matrix derived from the module specs' role rules and PRD RBAC tables, the business owner approves it, and AdminNF loads it through Role Management (never hard-coded). Module specs restate the mandatory rules that do not depend on data (§4).
+For a **fresh install without legacy data**, P03 proposes a default matrix derived from the module specs' role rules and PRD RBAC tables, the business owner approves it, and AdminAF loads it through Role Management (never hard-coded). Module specs restate the mandatory rules that do not depend on data (§4).
 
 ## 4. Rules that are hard-coded by role (not configurable) — keep exactly
 | Where | Rule |
@@ -104,7 +104,7 @@ For a **fresh install without legacy data**, P03 proposes a default matrix deriv
 | Contracts (AP/AR) | OnsiteAdmin submits; BocSmart approves (role id + code both checked). `spec/13` |
 | Card recurring cancel by source | accounting roles (Accounting, SeniorAccounting, AccountingManager, FinAccDirector) may force. `spec/31` |
 | Vendor approval / reject | BocSmart only; vendor has no import. `spec/13` |
-| Financial report request delete | AdminNF only. `spec/32` |
+| Financial report request delete | AdminAF only. `spec/32` |
 | Accounting Management screen | lists users of roles Accounting and SeniorAccounting only. §6 |
 | To-do dashboards | Accounting dashboard: Accounting, AccountingManager; Finance dashboard: Finance, FinanceManager. `spec/35` |
 | Auditor | read-only everywhere: any mutating RPC denied even if a permission row exists |

@@ -1,12 +1,12 @@
 -- identity seed: canonical roles, hierarchy, menus and permission keys (spec/04).
 -- The ROLE → PERMISSION matrix is NOT seeded here: it is migrated from legacy data (spec/04 §3.3)
--- or configured by AdminNF in Role Management for a fresh install.
+-- or configured by AdminAF in Role Management for a fresh install.
 \set ON_ERROR_STOP on
 SET search_path = identity;
 
 -- system user used by jobs (emp_code 'system', legacy convention)
 INSERT INTO app_user (id, emp_code, first_name, last_name, display_name, is_system, created_by)
-VALUES ('00000000-0000-7000-8000-000000000001', 'system', 'System', 'NitiFlow', 'ระบบ NitiFlow', true, '00000000-0000-7000-8000-000000000001')
+VALUES ('00000000-0000-7000-8000-000000000001', 'system', 'System', 'Asset Flow', 'ระบบ Asset Flow', true, '00000000-0000-7000-8000-000000000001')
 ON CONFLICT (emp_code) DO NOTHING;
 
 INSERT INTO role (code, name, role_group, legacy_codes, is_project_customized, is_read_only, sort_order, created_by) VALUES
@@ -23,7 +23,7 @@ INSERT INTO role (code, name, role_group, legacy_codes, is_project_customized, i
  ('BuildingManager','ผู้จัดการอาคาร (BM)','BM/VM','{SMN-Buildingmg}',false,false,110,'00000000-0000-7000-8000-000000000001'),
  ('OnsiteAdmin','เจ้าหน้าที่ธุรการประจำโครงการ','On-site','{SMN-Officer}',false,false,120,'00000000-0000-7000-8000-000000000001'),
  ('BocSmart','BOC Supervisor','Back office','{ssm_sf_admin}',false,false,130,'00000000-0000-7000-8000-000000000001'),
- ('AdminNF','ผู้ดูแลระบบ NitiFlow','Admin','{SMN-Admin}',false,false,140,'00000000-0000-7000-8000-000000000001'),
+ ('AdminAF','ผู้ดูแลระบบ Asset Flow','Admin','{SMN-Admin}',false,false,140,'00000000-0000-7000-8000-000000000001'),
  ('Auditor','ผู้ตรวจสอบ','Audit','{SMN-Auditor}',false,true,150,'00000000-0000-7000-8000-000000000001'),
  ('CallCenter','Call Center','Service','{CallCenter-Agent}',false,false,160,'00000000-0000-7000-8000-000000000001'),
  ('LegalManager','ผู้จัดการฝ่ายกฎหมาย','Legal','{ssm_legalmanager}',false,false,170,'00000000-0000-7000-8000-000000000001'),

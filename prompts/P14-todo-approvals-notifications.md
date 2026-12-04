@@ -6,7 +6,7 @@
 **Legacy sources:** PRDs `scaffold/docs/01-modules/todo-list/**`, AP `accounting_todo_router.go`, cheque low-balance endpoints, UI `web/backoffice/src/app/todo-list/**`, `app/dashboard/**`.
 
 ## Scope
-`TodoService` summary/list RPCs in receivable, payable, ledger; accounting and finance dashboards; approver inbox (all approval types); notification centre + document inbox pages; job admin (JobAdminService: jobs, executions, fan-out items, **dead letters** with Replay/Discard — `spec/15 §5.3`), parameter admin (ParameterAdminService), audit viewer on `platform.audit_event` (Auditor/AdminNF).
+`TodoService` summary/list RPCs in receivable, payable, ledger; accounting and finance dashboards; approver inbox (all approval types); notification centre + document inbox pages; job admin (JobAdminService: jobs, executions, fan-out items, **dead letters** with Replay/Discard — `spec/15 §5.3`), parameter admin (ParameterAdminService), audit viewer on `platform.audit_event` (Auditor/AdminAF).
 
 ## Sessions
 - A: Todo RPCs + dashboards. B: approver inbox. C: notification centre/inbox + admin screens + e2e.

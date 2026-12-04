@@ -1,11 +1,11 @@
 -- Common infrastructure tables created in EVERY service schema.
--- Usage (per service migration, as mig_<svc>):  CALL public.nf_create_common_tables('<schema>');
+-- Usage (per service migration, as mig_<svc>):  CALL public.af_create_common_tables('<schema>');
 -- The procedure itself is created once by the bootstrap admin.
 -- Convention (spec/02 §4): every table has a single-column primary key named "id".
 
 \set ON_ERROR_STOP on
 
-CREATE OR REPLACE PROCEDURE public.nf_create_common_tables(p_schema text)
+CREATE OR REPLACE PROCEDURE public.af_create_common_tables(p_schema text)
 LANGUAGE plpgsql AS $proc$
 BEGIN
   -- transactional outbox -> Kafka (spec/15 §4): one row per Kafka record, inserted in the SAME
@@ -17,7 +17,7 @@ BEGIN
       topic         text        NOT NULL CHECK (topic ~ '^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+\.v[0-9]+$'),
       record_key    text        NOT NULL CHECK (length(record_key) BETWEEN 1 AND 200),
       event_type    text        NOT NULL CHECK (length(event_type) <= 200),   -- fully-qualified proto message name
-      payload       bytea       NOT NULL CHECK (octet_length(payload) <= 262144), -- nitiflow.common.v1.EventEnvelope (protobuf)
+      payload       bytea       NOT NULL CHECK (octet_length(payload) <= 262144), -- assetflow.common.v1.EventEnvelope (protobuf)
       created_at    timestamptz NOT NULL DEFAULT now(),
       published_at  timestamptz,
       attempts      integer     NOT NULL DEFAULT 0,
@@ -147,7 +147,7 @@ BEGIN
       project_id   integer NOT NULL,
       yy           char(2) NOT NULL,
       mm           char(2) NOT NULL,
-      last_no      integer NOT NULL CHECK (last_no BETWEEN 0 AND 9999),
+      last_no      integer NOT NULL CHECK (last_no >= 0),            -- no upper limit: legacy continues 9999 -> 10000 (spec/07)
       CONSTRAINT doc_sequence_key_uniq UNIQUE (profile_code, prefix, project_id, yy, mm)
     )$q$, p_schema);
   EXECUTE format($q$

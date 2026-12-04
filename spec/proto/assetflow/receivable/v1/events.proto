@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package assetflow.receivable.v1;
+
+import "assetflow/common/v1/common.proto";
+import "assetflow/ledger/v1/events.proto";
+
+option go_package = "assetflow/gen/go/assetflow/receivable/v1;receivablev1";
+
+// Events on topic receivable.invoice.v1 (key = invoice id), written to the outbox in the same
+// transaction as the invoice change (spec/15 §6).
+
+message InvoicePostedLine {
+  string invoice_line_id = 1;
+  string project_coa_id = 2;
+  int32 coa_id = 3;
+  assetflow.common.v1.Date period_from = 4;
+  assetflow.common.v1.Date period_to = 5;
+  assetflow.common.v1.Money amount = 6;
+  assetflow.common.v1.Money vat_amount = 7;
+  assetflow.common.v1.Money total_amount = 8;
+  string description = 9;
+}
+
+// InvoicePosted — an invoice was created with its GL prepared (manual, job, contract, auto-PO; not imported).
+message InvoicePosted {
+  string invoice_id = 1;
+  int32 project_id = 2;
+  string doc_number = 3;
+  int32 invoice_type_id = 4;
+  string posting_id = 5;
+  assetflow.common.v1.Date invoice_date = 6;
+  assetflow.common.v1.Date posting_date = 7;
+  string customer_id = 8;
+  string customer_name = 9;
+  string unit_id = 10;
+  string house_no = 11;
+  repeated InvoicePostedLine lines = 12;
+  assetflow.common.v1.Money total_amount = 13;
+  string source = 14; // MANUAL | JOB | CONTRACT | AUTO_PO
+  assetflow.ledger.v1.CardRecurringSource card_recurring = 15; // set only when eligible (spec/20 §2 step 4)
+}
+
+// InvoiceCancelled — the cancellation (and its reversal posting) committed.
+message InvoiceCancelled {
+  string invoice_id = 1;
+  int32 project_id = 2;
+  string doc_number = 3;
+  assetflow.common.v1.Date cancel_posting_date = 4;
+  string cancel_posting_id = 5;
+  bool forced_by_accounting = 6; // spec/31 §10 CancelBySource
+  string reason = 7;
+}
+
+// AutoPoInvoiceCreated — the developer invoice of an auto-PO period exists (spec/21 §6); payable records it once.
+message AutoPoInvoiceCreated {
+  string auto_po_id = 1;
+  string invoice_id = 2;
+  int32 project_id = 3;
+  string doc_number = 4;
+}
+
+// ContractInvoiceCreated — installments of an AR contract were billed by one invoice (spec/21 §5); master links them.
+message ContractInvoiceCreated {
+  string contract_id = 1;
+  repeated string installment_ids = 2;
+  string invoice_id = 3;
+  string doc_number = 4;
+  assetflow.common.v1.Date posting_date = 5;
+}
+
+// AsyncOperationItem — one chunk of a bulk invoice operation on topic receivable.work.v1 (spec/15 §7.2).
+message AsyncOperationItem {
+  string operation_id = 1;
+  string kind = 2; // INVOICE_CREATE | INVOICE_CANCEL | INVOICE_PRINT
+  int32 chunk_no = 3;
+  repeated string item_ids = 4;
+}

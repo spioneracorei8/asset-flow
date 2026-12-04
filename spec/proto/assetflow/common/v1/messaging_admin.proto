@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package assetflow.common.v1;
+
+import "assetflow/common/v1/common.proto";
+
+option go_package = "assetflow/gen/go/assetflow/common/v1;commonv1";
+
+// MessagingAdminService is implemented by every service that consumes Kafka topics (spec/15 §5.3, §5.5).
+// The platform admin screen aggregates it (permission job-admin:view / job-admin:update).
+service MessagingAdminService {
+  rpc ListDeadLetters(ListDeadLettersRequest) returns (ListDeadLettersResponse);
+  rpc ReplayDeadLetter(ReplayDeadLetterRequest) returns (ReplayDeadLetterResponse);
+  rpc DiscardDeadLetter(DiscardDeadLetterRequest) returns (DiscardDeadLetterResponse);
+  rpc GetRefStats(GetRefStatsRequest) returns (GetRefStatsResponse);
+}
+
+enum DeadLetterStatus {
+  DEAD_LETTER_STATUS_UNSPECIFIED = 0;
+  DEAD_LETTER_STATUS_OPEN = 1;
+  DEAD_LETTER_STATUS_REPLAYED = 2;
+  DEAD_LETTER_STATUS_DISCARDED = 3;
+}
+
+message DeadLetter {
+  string id = 1;
+  string consumer_group = 2;
+  string topic = 3;
+  int32 kafka_partition = 4;
+  int64 kafka_offset = 5;
+  string record_key = 6;
+  string event_id = 7;
+  string event_type = 8;
+  string error_message = 9;
+  int32 attempts = 10;
+  DeadLetterStatus status = 11;
+  string failed_at = 12; // RFC 3339
+  string handled_by = 13;
+  string handled_at = 14;
+  string handle_reason = 15;
+}
+
+message ListDeadLettersRequest {
+  DeadLetterStatus status = 1;
+  string consumer_group = 2;
+  PageRequest page = 3;
+}
+
+message ListDeadLettersResponse {
+  repeated DeadLetter items = 1;
+  PageResponse page = 2;
+}
+
+message ReplayDeadLetterRequest {
+  string dead_letter_id = 1;
+  string reason = 2; // required, audited
+}
+
+message ReplayDeadLetterResponse {
+  DeadLetter item = 1;
+  bool applied = 2;
+  string message_th = 3;
+}
+
+message DiscardDeadLetterRequest {
+  string dead_letter_id = 1;
+  string reason = 2; // required, audited
+}
+
+message DiscardDeadLetterResponse {
+  DeadLetter item = 1;
+}
+
+message RefTableStat {
+  string ref_table = 1; // e.g. ref_project
+  string source_topic = 2; // e.g. master.project.v1
+  int64 row_count = 3;
+  string checksum = 4; // hex sha-256 over (id, source_version) ordered by id
+  int64 max_source_version = 5;
+}
+
+message GetRefStatsRequest {}
+
+message GetRefStatsResponse {
+  repeated RefTableStat tables = 1;
+}

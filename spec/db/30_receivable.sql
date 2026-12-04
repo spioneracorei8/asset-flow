@@ -1,7 +1,7 @@
 -- receivable schema core tables (spec/20–23). Run as mig_receivable.
 \set ON_ERROR_STOP on
 SET search_path = receivable;
-CALL public.nf_create_common_tables('receivable');
+CALL public.af_create_common_tables('receivable');
 
 CREATE TABLE invoice_status (id smallint PRIMARY KEY, code text NOT NULL UNIQUE, name_th text NOT NULL);
 INSERT INTO invoice_status VALUES

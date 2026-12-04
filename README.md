@@ -1,12 +1,14 @@
-# NitiFlow v2 — ชุด Prompt + Specification สำหรับสร้างระบบใหม่
+# Asset Flow — ชุด Prompt + Specification สำหรับสร้างระบบใหม่
 
-ชุดนี้ใช้สั่ง AI (รุ่นไหนก็ได้ เช่น Claude, GPT, Gemini หรือ AI ที่รันในเครื่อง) ให้สร้าง NitiFlow ใหม่ทั้งระบบ
+ชุดนี้ใช้สั่ง AI (รุ่นไหนก็ได้ เช่น Claude, GPT, Gemini หรือ AI ที่รันในเครื่อง) ให้สร้าง **Asset Flow** — ระบบใหม่ที่มาแทน **NitiFlow** (ระบบเดิม ในเอกสารเรียกว่า "legacy")
 โดย **กติกาธุรกิจเหมือนระบบเดิมทุกข้อ** แต่ใช้เทคโนโลยีและโครงสร้างใหม่ตามที่กำหนด
+
+ชื่อเรียก: ชื่อระบบ `Asset Flow`, รหัสทางเทคนิค `assetflow` (proto package, Go module, Keycloak realm, database, cert OU), ตัวย่อ `af` (bucket, cookie), repo `asset-flow/` — ส่วนที่อ้างถึงระบบเดิม (role code `SSM_NitiFlow_*`, path โค้ดเดิม) ยังใช้ชื่อเดิม; โฟลเดอร์ชุดเอกสารนี้ยังชื่อ `nitiflow-system/` (ถ้าเปลี่ยนชื่อโฟลเดอร์ ให้แก้ path นี้ใน `00-MASTER-PROMPT.md` และ prompts ด้วย)
 
 | เรื่อง | ระบบใหม่ |
 |---|---|
 | Backend | Go (latest) แยก microservices โครงสร้าง **clean architecture** (entity → usecase → adapter → infrastructure) คุยกันด้วย gRPC (proto) |
-| Message broker | **Apache Kafka 4.4** (ภายใน NitiFlow เอง) สำหรับงาน async ที่ถี่มาก: ยืนยันการลงบัญชี, แจ้งเตือน, audit, การ์ด, งานรอบเดือนแบบกระจายหลายเครื่อง — เขียนผ่าน outbox ใน transaction เดียวกับข้อมูล จึงไม่หายไม่ซ้ำ |
+| Message broker | **Apache Kafka 4.4** (ภายใน Asset Flow เอง) สำหรับงาน async ที่ถี่มาก: ยืนยันการลงบัญชี, แจ้งเตือน, audit, การ์ด, งานรอบเดือนแบบกระจายหลายเครื่อง — เขียนผ่าน outbox ใน transaction เดียวกับข้อมูล จึงไม่หายไม่ซ้ำ |
 | Frontend | Next.js (latest) ทำหน้าที่ BFF — token ไม่ออกไปถึง browser |
 | ฐานข้อมูล | PostgreSQL 18 แยก schema ต่อ service + read replica สำหรับรายงาน; **ทุกตารางมี PK ชื่อ `id`** |
 | Login | Keycloak (ตั้งค่าเข้มงวด, MFA สำหรับสิทธิ์สูง) แทน AP SSO |
@@ -43,7 +45,7 @@ nitiflow-system/
 6. ลำดับแนะนำ: P00 → P01 → P02 → P03 → P04 → P05 → P06 → P07 → P08 → P09 → P10 → P11 → P12 → P13 → P14 → P15 → P16 (Phase 2 ใช้ `prompts/P2x-phase2-template.md` หลังขึ้นระบบแล้ว)
 
 ## สิ่งที่ตรวจจริงแล้วระหว่างทำชุดนี้ (รายละเอียด `checklists/validation-log.md`)
-- realm Keycloak: import ผ่าน, token ES256 มี `aud=nitiflow-api` + `emp_code`, รหัสผ่านอ่อนถูกปฏิเสธ, ล็อกหลังผิด 5 ครั้ง
+- realm Keycloak: import ผ่าน, token ES256 มี `aud=assetflow-api` + `emp_code`, รหัสผ่านอ่อนถูกปฏิเสธ, ล็อกหลังผิด 5 ครั้ง
 - DDL: รันครบทุก schema บน PostgreSQL 18.7, ทุกตารางมี PK ชื่อ `id` (ตรวจด้วย query จาก catalog), 53 การทดสอบ constraint ผ่าน (งวดซ้อน, ช่วงเช็คซ้อน, เงินสดย่อยเปิดซ้อน, JV ไม่ดุล, outbox/inbox/dead letter ฯลฯ), สิทธิ์ข้าม schema ถูกปฏิเสธ, ออกเลขเอกสารพร้อมกัน 50 รายการไม่ซ้ำไม่ข้าม (สคริปต์ `_research/audit/validate_ddl.sh`)
 - proto: buf lint/build/format ผ่าน, generate Go/TS แล้ว compile ด้วย Go 1.27.4 ผ่าน, ทดสอบห่อ event ใน `EventEnvelope` แล้วแกะกลับได้
 - Kafka 4.4.0: config dev (สร้าง topic, ส่ง/รับ, topic ที่ไม่ประกาศถูกปฏิเสธ) และ config ความปลอดภัย mTLS + ACL (service ที่ไม่มีสิทธิ์ถูกปฏิเสธ, ไม่มี cert ต่อไม่ได้) รันจริงผ่าน
@@ -60,7 +62,13 @@ nitiflow-system/
 - ไล่ prompt แรกของเจ้าของระบบทีละข้อ → `checklists/requirements-compliance.md` (role prompt §1–§9 + ความต้องการ 20 ข้อ พร้อมตำแหน่งที่รองรับใน package) และเขียน `00-MASTER-PROMPT.md` ใหม่ให้มีขั้นตอนทำงาน 7 ขั้น, กฎ 13 ข้อ, รายงานแยก 4 หมวด (ข้อเท็จจริงจากโค้ด / logic ที่ทดสอบแล้ว / ข้อสันนิษฐาน / คำถาม)
 - เพิ่มตามที่สั่ง: Apache Kafka (`spec/15`), PK ชื่อ `id` ทุกตาราง, Go แบบ clean architecture (`spec/02 §1`)
 - ตรวจ spec เทียบโค้ดทีละประโยค: 11, 13, 21 (การ์ด), 23, 24 (การ์ด/ผู้รับเงินเป็นลูกค้า), 25, 27, 29, 30, 32 — แก้จุดที่ไม่ตรงโค้ดทั้งหมด รายละเอียดใน `_research/audit/round2-log.md`
-- ข้อที่ต้องให้เจ้าของระบบตัดสินเพิ่ม: C-17 (ฟิลด์โครงการที่เคยมาจาก CRM ยังล็อกไหม), C-18 (ข้อความ "จากระบบ CRM AP"), B-16/B-17 (ข้อความเตือนการ์ดของ PO มาเป็นแจ้งเตือนแทน, วันที่การ์ดซิงก์แบบ async)
+- ข้อที่เคยค้าง (C-17, C-18, B-5, B-8, B-10, B-11, B-13, C-1, C-10, B-16/17) ตัดสินแล้วตามที่เจ้าของมอบหมาย (4 ธ.ค. 2569) — ดู `checklists/conflicts-and-decisions.md` §D
+
+## ผลตรวจรอบ 3 (4 ธ.ค. 2569)
+- เปลี่ยนชื่อระบบใหม่เป็น **Asset Flow** ทั้งชุด แล้วทดสอบซ้ำ: DDL, proto, Keycloak realm `assetflow`, Kafka mTLS — ผ่านทั้งหมด
+- ตรวจข้อความไทย/อังกฤษและรหัส error ทุกตัวใน spec (700+ ตัว) เทียบโค้ดเดิมแบบอัตโนมัติ + อ่านเพดาน/กฎที่เหลือ — แก้จุดที่ไม่ตรง เช่น เลขเอกสารเกิน 9999 ระบบเดิมไม่บล็อก, ชื่อ profile ผ่านรายการ, ชื่อ parameter `OVERPAY_NONVAT`, ข้อความใบแจ้งหนี้ห้องว่าง, การสร้างใบแจ้งหนี้จาก draft เป็น background เสมอ
+- เรื่องที่เคยรอเจ้าของระบบ ตัดสินแล้วตามที่มอบหมาย (`checklists/conflicts-and-decisions.md` §D)
+- รายละเอียด: `_research/audit/round3-log.md`
 
 ## ข้อจำกัดที่ต้องรู้ (ตรงไปตรงมา)
 - **ไม่มีชุด prompt ใดรับประกัน "100%" ได้** — ความพร้อมใช้งานจริงมาจากการทำตาม QA gates, UAT, การย้ายข้อมูลซ้อม 3 รอบ และ parallel run ตามที่กำหนดใน checklists

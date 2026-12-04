@@ -12,7 +12,7 @@ JournalService (adjust/copy/reverse/delete/print/list), open items, account clea
 - A: adjust/copy/reverse + list + print. B: open items + account clear + pending transfers. C: statement uploads + zip download. D: card recurring engine (golden vectors) + create/update/delete/preview. E: recognise/cancel + source RPCs + jobs + screens + e2e.
 
 ## Constraints
-Standard. Amortisation in decimal; golden vectors verbatim. Read first also: `spec/15` (§6 ledger rows), `spec/proto/nitiflow/ledger/v1/events.proto`.
+Standard. Amortisation in decimal; golden vectors verbatim. Read first also: `spec/15` (§6 ledger rows), `spec/proto/assetflow/ledger/v1/events.proto`.
 
 ## Acceptance
 `spec/30 §6` items 1–6; `spec/31 §13` items 1–9 (golden vectors exact); invoice and PO e2e from P07/P09 now create/cancel real cards; the same `InvoicePosted` delivered twice creates one card (`spec/15 §12` item 2); a permanent PO card rejection produces `CARD_SYNC_FAIL` for the acting user.

@@ -2,7 +2,7 @@
 
 > **สรุป (TH):** ข้อมูลหลักโครงการทุกแท็บเหมือนเดิม (ทั่วไป, พื้นที่, กรรมการ, ใบต้นทาง, บัญชี, ระยะเวลาบัญชี, ประเภทรายรับ/รายจ่าย,
 > สัญญาจ่าย/รับ, เบอร์โทร, บัญชีธนาคาร, ประวัติ) แต่เลิกรับข้อมูลจาก CRM — โครงการสร้างผ่าน import จาก Excel (หรือหน้าสร้างใหม่ของ v2)
-> โครงการที่เคยมาจาก CRM (`crm_data_flg = 1`) ย้ายมาเป็น `source = CRM` และกฎล็อกฟิลด์ของระบบเดิมยังอยู่ (รอเจ้าของระบบยืนยัน C-17)
+> โครงการที่เคยมาจาก CRM (`crm_data_flg = 1`) ย้ายมาเป็น `source = CRM`; เมื่อ CRM ถูกตัด ฟิลด์ที่ CRM เคยเป็นเจ้าของจะแก้ได้ใน Asset Flow ตามสิทธิ์ (ตัดสินใจ D-1) ยกเว้นรหัสโครงการที่ยังแก้ไม่ได้
 
 Owner: `master`. Legacy sources (code wins): `api/apis/master-service/internal/core/services/{master_project_impl,master_project_validation,master_project_coa_impl,cal_common_fee_impl,project_import_service}.go`, repositories `project_coa_repository_*.go`, `cal_common_fee_repository_impl.go`, `project_import_repository.go`, `project_accounting_period_repository_impl.go`; request structs `internal/core/request/project_request.go`; UI `web/backoffice/src/components/masterdata/project/**`; PRD `scaffold/docs/01-modules/master/master-project/prd.md`.
 Messages below are copied from the legacy code. Where legacy returned an English validation text (`must be …`), the UI showed its own generic Thai message — keep the English reason in `ErrorInfo.reason`/field details and show the Thai UI message named in the section.
@@ -21,13 +21,13 @@ Messages below are copied from the legacy code. Where legacy returned an English
 | `is_active` | project active flag (`Status`) |
 | `is_vat`, `vat_id` | VAT registration; `vat_id` required |
 | `is_developer` | project still managed by the developer (posting key) |
-| `profit_center`, `cost_center`, `fund` (เงินกองทุน) | for `source = CRM` projects these are kept from the stored values (not editable); a missing profit center may be filled but not with blank |
+| `profit_center`, `cost_center`, `fund` (เงินกองทุน) | legacy kept them read-only for CRM projects; v2 (D-1) lets holders of `project:general:update` edit them (audited); a missing profit center may be filled but not with blank |
 | `source` | `CRM` (legacy `crm_data_flg = 1`, migrated), `IMPORTED` (legacy import, `crm_data_flg = 0`), `MANUAL` (v2 create screen) |
 | `ap_invoice_customer_id` | `บริษัทที่เรียกเก็บคชจ.ปันส่วน` — the AP/developer customer that receives project-wide invoices (`spec/21 §2, §3, §6`); jobs skip the project when empty or inactive; may be cleared explicitly (legacy tracks field presence so an explicit null clears it) |
 | `katsan_flag`, `smart_world_flag`, SMART Call Center flag | legacy service flags received from CRM, shown read-only; migrated as is, no behaviour in v2; new projects false |
-| new-project notice | legacy e-mailed `แจ้งโครงการใหม่ประจำวันที่ {date}` for projects arriving from CRM; v2 sends notification `PROJECT_NEW` to AdminNF + Accounting when a project is created or imported |
+| new-project notice | legacy e-mailed `แจ้งโครงการใหม่ประจำวันที่ {date}` for projects arriving from CRM; v2 sends notification `PROJECT_NEW` to AdminAF + Accounting when a project is created or imported |
 
-Project creation: legacy had **no create endpoint** — projects came from CRM or from the Excel import (`spec/12 §5`, import defaults `status_id = 4`, `vat_id = 1`, `is_vat = true`, `crm_data_flg = 0`, `is_active = true`). v2 keeps the import and adds a create screen for AdminNF with the same required fields as the general tab (deviation needed because the CRM feed is cut; `checklists/conflicts-and-decisions.md` C-17).
+Project creation: legacy had **no create endpoint** — projects came from CRM or from the Excel import (`spec/12 §5`, import defaults `status_id = 4`, `vat_id = 1`, `is_vat = true`, `crm_data_flg = 0`, `is_active = true`). v2 keeps the import and adds a create screen for AdminAF with the same required fields as the general tab (the CRM feed is cut; decision D-1).
 
 ## 2. Tabs and rules
 ### 2.1 ทั่วไป (general) — legacy `UpdateGeneralInfo`
@@ -39,7 +39,7 @@ Project creation: legacy had **no create endpoint** — projects came from CRM o
 - Fields: total area, transferred area, remaining area, sales area, shop area, common area, juristic ratio %, developer ratio %, total units (decimal), transferred units, number of rooms (`no_of_rooms`), total shops, sales units, site-service total/transferred area (legacy; kept as data), plus v2 **monthly ratio history** (effective month, developer %, juristic % — replaces the Site Service feed; used by auto-PO `spec/24 §7`).
 - Every decimal 0 … 999,999,999.99 (total units 0 … 99,999,999.99), at most 2 decimals; fields that are changed may not be emptied.
 - transferred area + remaining area = total area (or site-service total area when that field is submitted) within 0.01; juristic % + developer % ≤ 100; transferred, remaining, sales, shop, common and site-service total area each ≤ total area (+0.01); transferred units, sales units, rooms, shops each ≤ total units; rooms + shops ≤ total units.
-- `source = CRM`: only common area, shop area and total shops may change — otherwise `403` `CRM AP project can update only commonArea, shopArea, and totalShop` (C-17).
+- `source = CRM`: legacy allowed only common area, shop area and total shops (`403` `CRM AP project can update only commonArea, shopArea, and totalShop`) because CRM owned the rest. **v2 (decision D-1):** CRM is cut, so these fields are editable by holders of `project:area:update`; each change audited with before/after.
 
 ### 2.3 กรรมการ (committee) — legacy committee-info + juristic-person-board
 - Each member: ตำแหน่ง (board-position lookup, required — `positionId is required`), ลูกบ้าน (customer of the project, required — `customerId is required`), สถานะ (active/inactive), appointment document(s) (≥ 1 required — `appointment document is required`). House no., phone and e-mail are shown from the selected customer (read-only). "ดาวน์โหลดทั้งหมด" downloads all documents. No term dates exist in legacy.
@@ -48,7 +48,7 @@ Project creation: legacy had **no create endpoint** — projects came from CRM o
 ### 2.4 ใบต้นทาง (common-fee source document) — legacy `cal_common_fee_*`
 - Steps: low-rise (dimension 1) — ข้อมูลบริหารจัดการ (cal type 1) → ข้อมูลยื่นจดกรมที่ดิน (cal type 2, locked until type 1 exists) → แนบไฟล์ใบต้นทางลงนามครบถ้วน → Complete; high-rise (dimension 2) — ข้อมูลบริหารจัดการ → แนบไฟล์ใบต้นทางลงนามครบถ้วน → Complete. Rows: income/expense sections (low-rise) or expense/labour sections (high-rise) from the cal-common-fee master; summary of `อัตราค่าใช้จ่ายส่วนกลางที่เรียกเก็บกับลูกค้า` / `อัตราค่าบริการสาธารณะที่ยื่นจดกับกรมที่ดิน`.
 - Saving creates a new **version** per (project, cal type): the active row is deactivated and the new one gets `version_no + 1`; history kept. The user must be in the project's scope.
-- Rules: type 1 real common-fee rate must **equal** the project's common-fee rate (accounting tab) when that rate is set — `ค่าส่วนกลางไม่เท่ากับค่าส่วนกลางจากระบบ CRM AP` (legacy text; wording to be confirmed, C-18); type 2 requires an active type 1 — `ไม่สามารถสร้างค่าส่วนกลางได้ เนื่องจากยังไม่มีข้อมูลบริหารจัดการ` — and its real rate must be ≥ type 1's — `ไม่สามารถสร้างค่าส่วนกลางได้ เนื่องจากข้อมูลยื่นจดกรมที่ดินน้อยกว่าข้อมูลบริหารจัดการ`.
+- Rules: type 1 real common-fee rate must **equal** the project's common-fee rate (accounting tab) when that rate is set — v2 text `ค่าส่วนกลางไม่เท่ากับค่าส่วนกลางในข้อมูลบัญชีของโครงการ` (legacy `ค่าส่วนกลางไม่เท่ากับค่าส่วนกลางจากระบบ CRM AP` named the cut CRM; decision D-2); type 2 requires an active type 1 — `ไม่สามารถสร้างค่าส่วนกลางได้ เนื่องจากยังไม่มีข้อมูลบริหารจัดการ` — and its real rate must be ≥ type 1's — `ไม่สามารถสร้างค่าส่วนกลางได้ เนื่องจากข้อมูลยื่นจดกรมที่ดินน้อยกว่าข้อมูลบริหารจัดการ`.
 
 ### 2.5 บัญชี (accounting settings) — legacy `UpdateAccountingInfo`
 - **ข้อมูลทางบัญชี**: อัตราจัดเก็บค่าส่วนกลาง (`common_fee_rate`, unit บาท/ตร.ม. high-rise or บาท/ตร.ว. low-rise), ค่าส่วนกลางแบบเหมาจ่าย (`common_area_amount`), `collect_rate`, `payment_plan_fee`, รอบการจัดเก็บค่าส่วนกลาง (`common_fee_period_id` → PERIOD lookup with `period_month`) + วันที่ (start day/month, `collect_round`), รอบการจัดเก็บค่าส่วนกลาง (ฟรี) (`special_common_fee_period_id` + start day/month), first common fee (`first_common_fee_id`, `first_common_fee_rate`), อัตราจัดเก็บค่าน้ำ (ลบ.ม.) (`water_rate`), ค่ารักษามาตรวัดน้ำ (`water_meter_maintain_rate`), `water_meter_fee`, ค่าบำบัดน้ำเสีย (`water_treatment_rate`), รอบการจัดเก็บค่าน้ำ (`water_period_id`) + วันที่, ค่าประกันตกแต่ง / deposits (`security_deposit`, `plan_deposit`), `oil_fee`, วงเงินสดย่อย (`petty_cash_budget`, `petty_limit`), ชื่อผู้ถือเงินสดย่อย (`petty_cash_user_id`), บริษัทที่เรียกเก็บคชจ.ปันส่วน (`ap_invoice_customer_id`), เงื่อนไขการให้ส่วนลดตามมติกรรมการ (`discount_id`, `is_duedate`, `discount_duedate`), หมายเหตุ / Remark on invoices (`inv_remark`, `inv_remark_en`). All amounts ≥ 0.
@@ -71,7 +71,7 @@ Project creation: legacy had **no create endpoint** — projects came from CRM o
 
 ### 2.7 สัญญาจ่าย (AP contracts) and สัญญารับ (AR contract parties) → `spec/13 §3`.
 ### 2.8 เบอร์โทรสำคัญ (phone directory)
-Legacy only listed numbers synced from Smart World (GET + phone types). v2: CRUD in NitiFlow (phone type lookup, name, phone, note, sort, active). Phase-2 resident portal shows it.
+Legacy only listed numbers synced from Smart World (GET + phone types). v2: CRUD in Asset Flow (phone type lookup, name, phone, note, sort, active). Phase-2 resident portal shows it.
 ### 2.9 บัญชีธนาคาร (project bank accounts) — legacy `ReplaceProjectBankInformation`
 - Saved as a full replacement of the receive list (บัญชีรับ, `purpose_id = 1`) and the pay list (บัญชีจ่าย). Each account: bank, branch, account no., account name, type, movement `coa_id`, `balance_coa_id`, open/closed (closed → closed date required), main flag, credit-card flag with credit fee + fee condition (`mas_credit_fee_type`).
 - At least one account overall, at least one receive and one pay account; **exactly one main** account in each non-empty list; a closed account cannot be main; the receive list has **exactly one** credit-card account; pay accounts cannot be credit-card accounts; a credit-card account needs credit fee and a valid fee condition.
@@ -86,7 +86,7 @@ Audit trail of every tab change (who, when, before/after), legacy `master_projec
 `ProjectService`: `ListProjects`, `GetProject`, `CreateProject` (v2), `UpdateProjectGeneral|Area|Accounting|AccountingPeriods|Committee|SourceDocument|BankInformation`, `ListProjectCoa`, `CreateProjectCoaRequest|UpdateProjectCoaRequest|SubmitProjectCoaRequest|ApproveProjectCoaRequest|RejectProjectCoaRequest|DeleteProjectCoa`, `ListBankAccounts`, `GetPostingContext(project_id)` (is_vat, is_juristic, is_developer, dimension_id — used by ledger), `GetRatio(project_id, yyyymm)`, `SetMainResponsible`. Every change writes `ProjectSnapshot` (incl. the common-fee and water collection-period months used by receivable's card rule) / `ProjectCoaSnapshot` / `BankAccountSnapshot` to the outbox (compacted topics `master.project.v1`, `master.project-coa.v1`, `master.bank-account.v1`, `spec/15 §6`).
 
 ## 5. Acceptance tests
-1. Changing `project_code` of any project is impossible (CRM project → `403`); changing common area of a CRM project → OK; changing its total area → `403` with the legacy text (unless C-17 decides otherwise).
+1. Changing `project_code` of any project is impossible (CRM project → `403`); a user with `project:area:update` changes the total area of a CRM project → saved and audited (D-1).
 2. transferred area 600 + remaining area 300 with total 1,000 → validation error; rooms 80 + shops 30 with total units 100 → error.
 3. Receive list with two main accounts → error; receive list without a credit-card account → error; pay account flagged credit card → error.
 4. ใบต้นทาง: type 2 before type 1 → `ไม่สามารถสร้างค่าส่วนกลางได้ เนื่องจากยังไม่มีข้อมูลบริหารจัดการ`; type 2 rate below type 1 → legacy message; saving again → version 2 active, version 1 inactive.

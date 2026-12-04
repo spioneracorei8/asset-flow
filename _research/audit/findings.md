@@ -60,3 +60,6 @@ Lesson: specs written from PRDs had a higher error rate than those written from 
 
 ## Round 2 (2026-12-03/04)
 Owner additions (Kafka, PK `id`, clean architecture) implemented across specs, DDL, protos and prompts; original prompt re-checked item by item (`checklists/requirements-compliance.md`); specs 11, 13, 23, 25, 27, 29, 30, 32 re-read against code sentence by sentence plus the card-recurring flows of 20/24/31. Full list of corrections and residual risks: `_research/audit/round2-log.md`.
+
+## Round 3 (2026-12-04)
+Rename to Asset Flow, automated message/code audit of all specs against legacy code, delegated decisions (§D). Details: `_research/audit/round3-log.md`.

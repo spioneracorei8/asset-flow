@@ -103,7 +103,7 @@ Consequences: use cases never see proto types, SQL or Kafka records; the outbox 
 - `audit_log` table per service: `(id uuidv7, entity, entity_id, action, actor_id, actor_role, at, before jsonb, after jsonb, reason, request_id)` written in the same transaction. Append-only (revoke UPDATE/DELETE from runtime role).
 
 ## 5. API conventions (proto)
-- Package `nitiflow.<svc>.v1`; services named `<Thing>Service`; methods `Get/List/Create/Update/Delete/<Verb>`.
+- Package `assetflow.<svc>.v1`; services named `<Thing>Service`; methods `Get/List/Create/Update/Delete/<Verb>`.
 - Lists: `page_size` (default 20, max per spec), `page_token` (keyset) **or** `page` (offset) as the screen requires; response has `total_count` when the legacy screen showed totals.
 - Filters as explicit fields, never free SQL. Sort: enum of allowed columns (whitelist).
 - Mutations carry `row_version` and the idempotency key header.

@@ -1,7 +1,7 @@
 -- identity schema (spec/04). Run as mig_identity.
 \set ON_ERROR_STOP on
 SET search_path = identity;
-CALL public.nf_create_common_tables('identity');
+CALL public.af_create_common_tables('identity');
 
 CREATE TABLE app_user (
   id             uuid        PRIMARY KEY DEFAULT uuidv7(),

@@ -21,9 +21,9 @@ Owner: request data `ledger`; package build + delivery lanes `report`. Legacy: `
 
 ## 4. Approve / reject / delete / download
 - Approve and reject in bulk (≤ 50 ids, unique) by SeniorAccounting/AccountingManager (`send-finance-report:approval|reject`); every id must be WAITING_APPROVE and in scope, else the whole batch fails (`FINANCIAL_REPORT_REQUEST_NOT_WAITING_APPROVE`, offline not approvable/rejectable). Reject reason 1–500 chars.
-- Delete: AdminNF only, any status (`เฉพาะผู้ดูแลระบบ (Admin-NF) เท่านั้นที่ลบคำขอส่งรายงานงบการเงินได้`).
+- Delete: AdminAF only, any status (`เฉพาะผู้ดูแลระบบ (Admin-AF) เท่านั้นที่ลบคำขอส่งรายงานงบการเงินได้`).
 - Download (statuses 2, 3, 5 with file; legacy `GET /financial-reports/requests/:id/file`): presigned 5 min; unknown request → `FINANCIAL_REPORT_REQUEST_NOT_FOUND`; any failure shows the server message or the legacy fallback `ไม่สามารถเปิดไฟล์รายงานได้` (an earlier draft quoted a message that does not exist in code).
-- Allowed actions per row (server-computed): DRAFT/UNSUCCESS/WAITING_SENDMAIL → retry build; WAITING_APPROVE → approve, reject, download; APPROVE → resend, download; delete for AdminNF.
+- Allowed actions per row (server-computed): DRAFT/UNSUCCESS/WAITING_SENDMAIL → retry build; WAITING_APPROVE → approve, reject, download; APPROVE → resend, download; delete for AdminAF.
 - List: tabs per status, filters project, date range, status; export columns `รหัสโครงการ, ชื่อโครงการ, RM, Director, วันที่รายงาน, สถานะ, วันที่สร้าง, ผู้สร้าง, ผู้ร้องขอ, วันที่อนุมัติ, ผู้อนุมัติ`.
 
 ## 5. Acceptance tests

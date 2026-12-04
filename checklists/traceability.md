@@ -34,7 +34,7 @@ Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (a
 | (none — scheduler) | scheduler-service jobs | 08 | per owner prompt |
 | (none) | notification-service, file-service | 06 | P02 |
 | (cut) | CRM/Smart World/Site Service/SSM/asset-management via their Kafka/RabbitMQ topics, AP Mail, BEAM | 01 §1 | — |
-| (new, internal) | NitiFlow's own Apache Kafka (outbox → topics → consumers) replacing in-process HTTP calls after commit, DB polling between services and PostgreSQL LISTEN/NOTIFY | 15 | P02 + module prompts |
+| (new, internal) | Asset Flow's own Apache Kafka (outbox → topics → consumers) replacing in-process HTTP calls after commit, DB polling between services and PostgreSQL LISTEN/NOTIFY | 15 | P02 + module prompts |
 | (new) | — | 05 (themes/preferences), 24 §7 (auto-PO payments screen), 35 §3 (approver inbox), 40 (phase 2) | P04, P09, P14, P2x |
 
 ## Full screen inventory (all 113 legacy `page.tsx` routes — generated 2026-12-03, 0 unmapped)

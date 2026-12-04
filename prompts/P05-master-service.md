@@ -1,8 +1,8 @@
 # P05 — `master` service + screens (projects, units, customers, vendors, contracts, banks, lookups, imports)
 
-**Goal:** all master data maintained inside NitiFlow with the legacy rules, published to other services as snapshots on compacted Kafka topics (`spec/15 §6`).
+**Goal:** all master data maintained inside Asset Flow with the legacy rules, published to other services as snapshots on compacted Kafka topics (`spec/15 §6`).
 **Depends on:** P04.
-**Read first:** `prompts/_COMMON.md`, `spec/11`, `spec/12`, `spec/13`, `spec/14` (lookups + master parameters), `spec/04 §3` (keys incl. per-tab), `spec/05 §5`, `spec/06 §2, §4.1` (`PROJECT_NEW`, `APPROVAL_REQ`, `CONTRACT_EXPIRE`), `spec/08` (job 21), `spec/09`, `spec/10 §1–2`, `spec/15` (§5.5, §6 master rows), `spec/proto/nitiflow/master/v1/events.proto`, `spec/db/20_master.sql`.
+**Read first:** `prompts/_COMMON.md`, `spec/11`, `spec/12`, `spec/13`, `spec/14` (lookups + master parameters), `spec/04 §3` (keys incl. per-tab), `spec/05 §5`, `spec/06 §2, §4.1` (`PROJECT_NEW`, `APPROVAL_REQ`, `CONTRACT_EXPIRE`), `spec/08` (job 21), `spec/09`, `spec/10 §1–2`, `spec/15` (§5.5, §6 master rows), `spec/proto/assetflow/master/v1/events.proto`, `spec/db/20_master.sql`.
 **Legacy sources:** `api/apis/master-service/**` (routers listed in `_research/audit/legacy-routes.txt`), `api/apis/import-service/**` (master parts), PRDs + data dictionaries `scaffold/docs/01-modules/master/**`, Excel templates (`TemplateMasterProject.xlsx`, `TemplateMigrateData-CUST-UNIT.xlsx`), UI `web/backoffice/src/app/master/**`.
 
 ## Scope

@@ -47,7 +47,7 @@ Rules: semantic colours never change with the theme (so "red = error" stays true
 ### 3.2 Presets (user picks in Profile → การแสดงผล)
 | Preset | Primary | Note |
 |---|---|---|
-| `NitiFlow ดั้งเดิม` | #FFD517 brand yellow with dark text (`--on-primary` #1F2937); accent #FF7617 | matches legacy brand |
+| `สีเดิมของ NitiFlow` | #FFD517 brand yellow with dark text (`--on-primary` #1F2937); accent #FF7617 | matches legacy brand |
 | `น้ำเงินสบายตา` (default) | #1D4ED8 | best overall contrast |
 | `เขียวมรกต` | #047857 | |
 | `ม่วง` | #6D28D9 | |
@@ -57,7 +57,7 @@ Rules: semantic colours never change with the theme (so "red = error" stays true
 
 Modes: `สว่าง` (default), `มืด`, `ความคมชัดสูง` (black/white/yellow focus, borders 2 px). Mode and preset are independent. Preferences are saved per user in `identity` and applied server-side in the root layout (no flash of wrong theme) via CSS variables on `<html data-theme data-mode data-font-size>`.
 
-Organisation default: AdminNF may set the default preset for new users (Settings → การแสดงผลเริ่มต้น).
+Organisation default: AdminAF may set the default preset for new users (Settings → การแสดงผลเริ่มต้น).
 
 ## 4. Layout
 - Top bar (64 px): logo, current project selector (searchable, shows code + name), role switcher (`บทบาท: เจ้าหน้าที่บัญชี ▾`), notification bell with count, user menu (Profile, การแสดงผล, ออกจากระบบ).

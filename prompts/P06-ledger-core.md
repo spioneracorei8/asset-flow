@@ -2,7 +2,7 @@
 
 **Goal:** the accounting heart: every other service can validate periods and post balanced journals through Prepare/Confirm with legacy rules and messages.
 **Depends on:** P05 (PostingContext, projects, bank accounts).
-**Read first:** `prompts/_COMMON.md`, `spec/01 §4.4`, `spec/15` (§6 ledger rows), `spec/proto/nitiflow/ledger/v1/events.proto`, `spec/28`, `spec/29`, `spec/07` (ledger profiles), `spec/08` (jobs 17, 18), `spec/14` (`COA/COA_BANK_GROUP_3`, ledger lookups), `spec/05` (P-PREVIEW-GL), `spec/34` (JV print, preview-GL PDF), `spec/db/50_ledger.sql`, `spec/proto/nitiflow/ledger/v1/*.proto`.
+**Read first:** `prompts/_COMMON.md`, `spec/01 §4.4`, `spec/15` (§6 ledger rows), `spec/proto/assetflow/ledger/v1/events.proto`, `spec/28`, `spec/29`, `spec/07` (ledger profiles), `spec/08` (jobs 17, 18), `spec/14` (`COA/COA_BANK_GROUP_3`, ledger lookups), `spec/05` (P-PREVIEW-GL), `spec/34` (JV print, preview-GL PDF), `spec/db/50_ledger.sql`, `spec/proto/assetflow/ledger/v1/*.proto`.
 **Legacy sources:** `api/apis/gl-service/internal/core/services/{gl_posting_engine,gl_impl,preview_gl_impl,cancel_account_pair_impl,refresh_gl_impl,manual_gl_impl,account_pair_impl,preview_account_pair_impl,period_close_service,chart_of_accounts_service,monthend_config_impl}.go`, `domain/gl_posting.go`, master-service `gl_config_router.go` (+ bank-adjust-transfer / bank-balance / outgoing-balance / open-item helper endpoints), PRDs `scaffold/docs/01-modules/GL/{chart-of-accounts,period-close,auto-close-special-period-job}`, `master/master-gl-config`.
 
 ## Scope

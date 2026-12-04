@@ -1,7 +1,7 @@
 -- platform schema (spec/06). Run as mig_platform.
 \set ON_ERROR_STOP on
 SET search_path = platform;
-CALL public.nf_create_common_tables('platform');
+CALL public.af_create_common_tables('platform');
 
 CREATE TABLE file_object (
   id             uuid PRIMARY KEY DEFAULT uuidv7(),

@@ -1,4 +1,4 @@
--- NitiFlow v2 — cluster bootstrap (run once as a superuser / migration admin).
+-- Asset Flow — cluster bootstrap (run once as a superuser / migration admin).
 -- Creates one schema per service, one owner role (migrations) and one runtime role per service.
 -- Passwords are NOT set here: set them from the secret store (ALTER ROLE ... PASSWORD) or use cert auth.
 

@@ -6,7 +6,7 @@
 ## 1. Format (legacy, unchanged)
 `{projectCode}-{prefix}{YY}{MM}{NNNN}` — example `20008-3269060001` = project `20008`, prefix `32`, year 2569 → `69`, month `06`, running `0001`.
 - `YY` and `MM` come from the **posting/document date** of the document (not today), Buddhist era.
-- Running number is per *(profile code, prefix, project, YY, MM)*, starts at `0001`, 4 digits. If it would exceed `9999` → error `DOC_NUMBER_EXHAUSTED` (`เลขที่เอกสารของเดือนนี้เต็มแล้ว กรุณาติดต่อผู้ดูแลระบบ`) — never widen silently.
+- Running number is per *(profile code, prefix, project, YY, MM)*, starts at `0001`, zero-padded to **at least** 4 digits. Legacy has **no upper limit** (`nextRunningNo` = `fmt.Sprintf("%04d", n+1)`): after `9999` the next number is `10000` (5 digits) — v2 keeps this; there is no "exhausted" error (an earlier draft invented `DOC_NUMBER_EXHAUSTED`).
 - Exceptions kept from legacy: cheque lot `{projectCode}-{NNN}` (`spec/25`), JV adjust/card numbers follow the same profile mechanism.
 
 ## 2. Allocation (v2)
@@ -18,7 +18,7 @@ CREATE TABLE doc_sequence (                       -- full DDL: spec/db/01_common
   project_id   integer  NOT NULL,
   yy           char(2)  NOT NULL,
   mm           char(2)  NOT NULL,
-  last_no      integer  NOT NULL CHECK (last_no BETWEEN 0 AND 9999),
+  last_no      integer  NOT NULL CHECK (last_no >= 0),               -- no upper limit (legacy continues past 9999)
   CONSTRAINT doc_sequence_key_uniq UNIQUE (profile_code, prefix, project_id, yy, mm)
 );
 -- inside the business transaction:
@@ -57,19 +57,19 @@ Rolled-back transactions release the number (gap-free).
 | 22 | `RECURRING` | Card Recurring + initial JV | ledger | 45 |
 | — | `RECOGNIZE_CARD` | รับรู้ Card | ledger | 46 |
 | — | `CANCEL_RECURRING` | ยกเลิก Card | ledger | 47 |
-| 23 | `ADJ_RECON` | ผ่านรายการ mPay | ledger | 60 |
+| 23 | `RECONCILE_MPAY` | รับเงิน mPay (auto-clear) | ledger | 60 |
 | 24 | `ADJ_VAT` | ปรับปรุง VAT | ledger | *legacy table* |
 | 25 | `PC_POST_WHT` | Post WHT เงินสดย่อย | payable | 38 |
 | 26 | `CANCEL_PV` | ยกเลิก PV | payable | *legacy table* |
 | 28 | `CANCEL_CN` | ยกเลิกใบลดหนี้ | receivable | *legacy table* |
 | 29 | `CANCEL_DN` | ยกเลิกใบเพิ่มหนี้ | receivable | *legacy table* |
 | 30 | `REVERSE_PC_POST_WHT` | กลับรายการ WHT เงินสดย่อย | payable | 39 |
-| 31 | `REVERSE_RECON` | กลับรายการผ่านรายการ | ledger | 63 |
+| 31 | `REVERSE_RECONCILE` | กลับรายการผ่านรายการ | ledger | 63 |
 | 32 | `REVERSE_PENDING_TRANSFER` / `ACCOUNT_CLEAR` | ตัดเงินโอนรอตรวจสอบ / ล้างรายการ | ledger | 42 |
 | 33 | `ADV_PAYMENT` | เงินทดรองจ่าย | payable | 51 |
 | 34 | `CLEAR_ADV_PAYMENT` | เคลียร์เงินทดรองจ่าย | payable | 52 |
-| 40 | auto reconcile | ผ่านรายการอัตโนมัติ | ledger | 61 |
-| 41 | pending-transfer reconcile | ผ่านรายการเงินโอนข้ามเดือน | ledger | 62 |
+| 40 | `RECONCILE_AUTO` | ผ่านรายการ auto ช่องทางอื่น | ledger | 61 |
+| 41 | `RECONCILE_PENDING_TRANSFER` | ผ่านรายการเงินโอนรอตรวจสอบ | ledger | 62 |
 
 *legacy table* = the prefix is stored only in the legacy database, which was not read while writing this package. P03 MUST export it before seeding:
 ```sql
@@ -81,4 +81,4 @@ and the cut-over migration MUST copy `last_no` for the current and previous mont
 1. 50 concurrent creations in the same project/month → numbers 0001…0050, no duplicates, no gaps.
 2. A creation that fails after allocation rolls back → next number reuses it.
 3. Posting date 2026-06-30 vs 2026-07-01 → `…6906…` vs `…6907…`.
-4. Running number 9999 reached → `DOC_NUMBER_EXHAUSTED`.
+4. Running number 9999 reached → the next document gets `…10000` (5-digit running part, legacy behaviour); no error.

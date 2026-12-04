@@ -27,7 +27,7 @@ Owner: `master`. Legacy: `scaffold/docs/01-modules/master/{master-unit,master-cu
 - Co-owner rule (from AR job): co-owners join the same unit-round invoice, never duplicate invoices.
 
 ## 4. Address master
-Province / district / sub-district / zip code tables (Thai government codes) maintained in NitiFlow (legacy synced from CRM). Seed from the legacy tables (export SQL in `spec/10 §3.1`). Read-only for users except AdminNF.
+Province / district / sub-district / zip code tables (Thai government codes) maintained in Asset Flow (legacy synced from CRM). Seed from the legacy tables (export SQL in `spec/10 §3.1`). Read-only for users except AdminAF.
 
 ## 5. New-project import (`import-new-project`)
 Two flows (P-IMPORT pattern):
@@ -37,8 +37,8 @@ Two flows (P-IMPORT pattern):
 | 1 — create project | select company + project type → one file `TemplateMasterProject.xlsx` (46 columns, header must match exactly) | all rows validated; any error → nothing created (atomic); creates project + fine mappings with `status_id=4`, `is_vat=true`, `vat_id=1`; duplicate `project_code` → reject; empty file → reject |
 | 2 — data into existing project | company + type + target project → up to 20 files, each typed `CUSTOMER_UNIT`, `AR`, or `ADVANCE` | each file processed independently; CUSTOMER_UNIT and ADVANCE: per-row validation; AR: validate all rows first, then queue `import_ar` (status WAITING) for job `AR_IMPORT_INVOICE_PROCESS` (`spec/23`) |
 
-- File rules: `.xlsx` (legacy also `.xls`; v2 accepts `.xlsx` only, converts nothing — state this on the screen), ≤ 10 MB, stored with purpose `IMPORT_SOURCE` and kept with the import log (`import_project_file` status UPLOADED → SUCCESS/FAILED + error detail).
-- Results: summary per file; error file downloadable (row, column, Thai reason). Messages: `นำเข้าข้อมูลสำเร็จ`, `นำเข้าไม่สำเร็จ`, `นำเข้าข้อมูลสำเร็จ ทั้งหมด N ไฟล์`.
+- File rules: `.xlsx` (legacy also `.xls`; v2 accepts `.xlsx` only, converts nothing — decision D-8; the screen says `รองรับเฉพาะไฟล์ .xlsx กรุณาบันทึกเป็น Excel Workbook (.xlsx)`), ≤ 10 MB, stored with purpose `IMPORT_SOURCE` and kept with the import log (`import_project_file` status UPLOADED → SUCCESS/FAILED + error detail).
+- Results: summary per file; error file downloadable (row, column, Thai reason). Messages (legacy `app/master/import-new-project/import-result.ts`): failed `ไม่สามารถนำเข้าข้อมูลได้ กรุณาตรวจสอบรายละเอียดข้อผิดพลาด`; partial `นำเข้าข้อมูลสำเร็จ {success} จาก {total} แถว (มีการเปลี่ยนแปลง {imported} แถว, ข้อมูลเดิมไม่เปลี่ยนแปลง {unchanged} แถว)`; error summary `นำเข้าไม่สำเร็จ พบข้อผิดพลาด {n} รายการ` + ` ใน {failed} จาก {total} แถว` (or ` ใน {failed} แถว` when the total is unknown); success dialog `นำเข้าข้อมูลสำเร็จ`.
 - Permissions: `import-new-project:view|import|download|delete`.
 
 ## 6. Acceptance tests

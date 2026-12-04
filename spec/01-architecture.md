@@ -1,7 +1,7 @@
 # 01 — System architecture (v2)
 
-> **สรุป (TH):** NitiFlow v2 เป็น microservices ภาษา Go (โครงสร้าง clean architecture) คุยกันด้วย gRPC (proto) สำหรับงานที่ต้องรอผล และ Apache Kafka สำหรับงาน async ที่ถี่มาก หน้าเว็บ Next.js ทำหน้าที่ BFF
-> ฐานข้อมูล PostgreSQL แยก schema ต่อ service (ทุกตารางมี PK ชื่อ `id`) ไฟล์เก็บที่ MinIO ล็อกอินด้วย Keycloak ไม่มีการส่งข้อมูลออกไประบบอื่น (Kafka เป็นของ NitiFlow เองภายในระบบ)
+> **สรุป (TH):** Asset Flow เป็น microservices ภาษา Go (โครงสร้าง clean architecture) คุยกันด้วย gRPC (proto) สำหรับงานที่ต้องรอผล และ Apache Kafka สำหรับงาน async ที่ถี่มาก หน้าเว็บ Next.js ทำหน้าที่ BFF
+> ฐานข้อมูล PostgreSQL แยก schema ต่อ service (ทุกตารางมี PK ชื่อ `id`) ไฟล์เก็บที่ MinIO ล็อกอินด้วย Keycloak ไม่มีการส่งข้อมูลออกไประบบอื่น (Kafka เป็นของ Asset Flow เองภายในระบบ)
 > การลงบัญชี (GL) ใช้โปรโตคอล Prepare → Confirm เพื่อให้ "เอกสารกับบัญชีสำเร็จหรือล้มเหลวพร้อมกัน" เหมือนระบบเดิม
 
 This document is normative. Words **MUST / MUST NOT / SHOULD / MAY** follow RFC 2119.
@@ -22,18 +22,18 @@ Every implementation prompt (`prompts/Pxx-*.md`) assumes this document has been 
 8. Go services structured with **clean architecture** (`spec/02 §1`); every table has a primary key named `id` (`spec/02 §4`).
 
 ### Non-goals (cut from legacy — MUST NOT be built)
-| Legacy integration | v2 replacement (inside NitiFlow) |
+| Legacy integration | v2 replacement (inside Asset Flow) |
 |---|---|
 | AP SSO / AP OAuth introspection / AP employee API | Keycloak + in-app user, role and project-scope management |
 | AP Login signature URL | user uploads own signature image to MinIO |
-| CRM, Smart World, Site Service, Smart Core, SSM, asset-management sync over the legacy **external** Kafka / RabbitMQ topics (`invoices`, `receipts`, `bill-invoice`, `ssm-*`, `bill-payment-alert`, …) | masters maintained in NitiFlow screens and imports; resident portal in phase 2. (v2 runs its **own internal** Kafka cluster, `spec/15`; it never connects to another system's broker) |
-| Site-Service auto-PO ratio feed | monthly developer/juristic ratio maintained per project in NitiFlow |
+| CRM, Smart World, Site Service, Smart Core, SSM, asset-management sync over the legacy **external** Kafka / RabbitMQ topics (`invoices`, `receipts`, `bill-invoice`, `ssm-*`, `bill-payment-alert`, …) | masters maintained in Asset Flow screens and imports; resident portal in phase 2. (v2 runs its **own internal** Kafka cluster, `spec/15`; it never connects to another system's broker) |
+| Site-Service auto-PO ratio feed | monthly developer/juristic ratio maintained per project in Asset Flow |
 | AP Mail API | in-app notification centre and document inbox; optional own SMTP relay, **off by default** |
 | BEAM payment link | removed |
 | Bank host-to-host | bank text files are generated and downloaded by users only (`spec/26`) |
-| **Inbound** pushes from other systems: Smart World receipts (`/sw/post-receipt`, `resend-sw`), invoice sync (`/sync/smartworld`, `/sync/customer`), CRM gateway (`/gateway/api/*`), CRM user/role publishing (`/users/publish-*`), Site Service vendor sync (`/vendors/site-service`), important-phone sync | removed; data is created inside NitiFlow (staff screens, imports, phase-2 resident portal / QR matching) |
+| **Inbound** pushes from other systems: Smart World receipts (`/sw/post-receipt`, `resend-sw`), invoice sync (`/sync/smartworld`, `/sync/customer`), CRM gateway (`/gateway/api/*`), CRM user/role publishing (`/users/publish-*`), Site Service vendor sync (`/vendors/site-service`), important-phone sync | removed; data is created inside Asset Flow (staff screens, imports, phase-2 resident portal / QR matching) |
 
-No component may open an outbound connection to a third-party system except: the optional SMTP relay, NTP, and OS/package mirrors during build. The internal Kafka cluster is part of NitiFlow (same network, same operators).
+No component may open an outbound connection to a third-party system except: the optional SMTP relay, NTP, and OS/package mirrors during build. The internal Kafka cluster is part of Asset Flow (same network, same operators).
 
 ---
 
@@ -96,7 +96,7 @@ Rules
 ## 4. Communication
 
 ### 4.1 gRPC
-- All service APIs are defined in `proto/nitiflow/<service>/v1/*.proto` (see `spec/09`). `buf lint` (STANDARD rules) and `buf breaking` (FILE) run in CI.
+- All service APIs are defined in `proto/assetflow/<service>/v1/*.proto` (see `spec/09`). `buf lint` (STANDARD rules) and `buf breaking` (FILE) run in CI.
 - Wire protocol between services: **gRPC over HTTP/2 with mTLS** (internal CA; certificates rotated ≤ 90 days). Plain h2c is allowed only in local dev compose.
 - Every call carries metadata: `authorization: Bearer <JWT>` (user token forwarded by the BFF, or the caller's service-account token for jobs), `x-request-id`, W3C `traceparent`, and `x-idempotency-key` on mutating calls.
 - Deadlines: BFF→service 15 s default (exports 120 s, imports async); service→service 5 s; posting calls 10 s.
@@ -112,7 +112,7 @@ Rules
 - Every cross-service change that the user does not wait for goes through Kafka: the use case writes the message to its service's `outbox` table **in the same database transaction** as the business change; a relay (one active instance per service) publishes outbox rows in order to Kafka; consumers apply each message in one database transaction together with an `inbox` row, so every message takes effect exactly once.
 - Topic kinds: compacted **reference** topics (master data snapshots → consumers' `ref_*` tables), **event** topics (facts such as `InvoicePosted`), **command** topics owned by the receiving service (`ConfirmPostingCommand`, `NotificationRequested`, `FileAttachRequested`), **work** topics (fan-out of heavy jobs, bulk operations, report runs), **broadcast** topics (notification push, authorization cache eviction). Full catalogue, keys, partitions, retention and failure policies: `spec/15 §6`.
 - Ordering: per record key (aggregate id) only. Delivery: at-least-once; effect: exactly-once (inbox). Permanent failures are parked in `dead_letter` and handled from the admin screen.
-- Messages are protobuf (`nitiflow.common.v1.EventEnvelope` + typed payload); compatibility is enforced by `buf breaking` like the gRPC APIs.
+- Messages are protobuf (`assetflow.common.v1.EventEnvelope` + typed payload); compatibility is enforced by `buf breaking` like the gRPC APIs.
 
 ### 4.4 Ledger posting protocol (Prepare → Confirm) — keeps "document and GL succeed or fail together"
 Legacy wrote the document and its journal voucher in one database transaction. v2 keeps that guarantee across services:
@@ -138,7 +138,7 @@ Legacy wrote the document and its journal voucher in one database transaction. v
 ---
 
 ## 5. Identity and authorization (summary — full detail in `spec/03`, `spec/04`)
-- Keycloak realm `nitiflow`; OIDC Authorization Code + PKCE for `web`; client-credentials for service accounts; MFA (TOTP/WebAuthn) mandatory for privileged roles.
+- Keycloak realm `assetflow`; OIDC Authorization Code + PKCE for `web`; client-credentials for service accounts; MFA (TOTP/WebAuthn) mandatory for privileged roles.
 - Keycloak authenticates. **`identity` service authorises**: roles, permissions per menu, project scope, active role. The access token carries only `sub`, `preferred_username`, `emp_code`, `sid`, `acr`; never permissions (they change often and tokens must stay small).
 - Every service enforces authorization with interceptor `authz` that calls `identity.AuthzService/Check` (cached 30 s per `sid`+role, evicted immediately when `identity.authz-change.v1` announces a change for the user or role, `spec/15 §6`) — deny by default.
 
@@ -147,7 +147,7 @@ Legacy wrote the document and its journal voucher in one database transaction. v
 ## 6. Data
 
 ### 6.1 Database layout
-- One PostgreSQL 18 cluster (primary + synchronous standby + async read replica), one database `nitiflow`, **one schema per service** (`identity`, `master`, `receivable`, `payable`, `ledger`, `platform`, `report`).
+- One PostgreSQL 18 cluster (primary + synchronous standby + async read replica), one database `assetflow`, **one schema per service** (`identity`, `master`, `receivable`, `payable`, `ledger`, `platform`, `report`).
 - One login role per service (`svc_identity`, …) owning only its schema; `search_path` set to its schema; no `SUPERUSER`, no `CREATEROLE`. Migration role per service separate from runtime role.
 - Conventions (`spec/02 §4`): every table has a single-column primary key named **`id`** — `uuid` v7 for transactional rows, `integer` for masters whose legacy ids are business-visible (project, COA, bank account, status ids; legacy values kept), `bigint` identity for technical and mapping tables; natural or composite keys become `UNIQUE` constraints; `timestamptz` everywhere, `date` for business dates, `NUMERIC(18,2)` money, `NUMERIC(9,4)` rates, soft delete `deleted_at` only where legacy had it, `row_version int` for optimistic locking.
 - Full DDL: `spec/db/*.sql` (validated on PostgreSQL 18).
@@ -161,7 +161,7 @@ Legacy wrote the document and its journal voucher in one database transaction. v
 Each service publishes versioned views in a separate schema `rpt_<service>` (e.g. `rpt_ledger.journal_line_v1`). Views expose only posted, non-deleted data and stable column names. `report` has `SELECT` on `rpt_*` only. Changing a view's columns requires a new version (`_v2`) — old versions stay until `report` migrates.
 
 ### 6.4 Document numbering
-Format identical to legacy: `{projectCode}-{prefix}{YY}{MM}{NNNN}` where `YY` = last two digits of the Buddhist year of the posting date, `MM` = month, `NNNN` = 4-digit running number per *(profile, prefix, project, YY, MM)* (e.g. `20008-3269060001`). Numbers are allocated by the **owning service inside its business transaction** from its own `doc_sequence` table (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) — gap-free, no network call. Profiles and prefixes: `spec/07`.
+Format identical to legacy: `{projectCode}-{prefix}{YY}{MM}{NNNN}` where `YY` = last two digits of the Buddhist year of the posting date, `MM` = month, `NNNN` = running number zero-padded to at least 4 digits (legacy continues with 5 digits after 9999) per *(profile, prefix, project, YY, MM)* (e.g. `20008-3269060001`). Numbers are allocated by the **owning service inside its business transaction** from its own `doc_sequence` table (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) — gap-free, no network call. Profiles and prefixes: `spec/07`.
 
 ---
 
@@ -177,7 +177,7 @@ Format identical to legacy: `{projectCode}-{prefix}{YY}{MM}{NNNN}` where `YY` = 
 ## 9. Background jobs
 - Each service runs its own scheduled jobs (robfig/cron v3, `CRON_TZ=Asia/Bangkok`), with a PostgreSQL advisory lock per job name so only one replica schedules it, a `job_execution` row per attempt (status `RUNNING|SUCCESS|ERROR|SKIPPED`, summary jsonb), per-item isolation (one bad item never stops the batch), and a manual-trigger RPC `JobService/RunJob`.
 - Jobs marked *fan-out* in `spec/08` publish one work item per project to the service's Kafka work topic; all replicas process items in parallel and the last item closes the execution (`spec/15 §7.1`).
-- `platform` shows all jobs of all services (registry via `JobService/ListJobs` on each service) in one admin screen. Schedules live in DB config (editable by AdminNF) with defaults from `spec/08-jobs-catalogue.md`.
+- `platform` shows all jobs of all services (registry via `JobService/ListJobs` on each service) in one admin screen. Schedules live in DB config (editable by AdminAF) with defaults from `spec/08-jobs-catalogue.md`.
 
 ## 10. Observability & operations
 - slog JSON with `request_id`, `trace_id`, `user_id` (never tokens, never personal data such as national ID / phone / bank account in clear).
@@ -188,8 +188,8 @@ Format identical to legacy: `{projectCode}-{prefix}{YY}{MM}{NNNN}` where `YY` = 
 
 ## 11. Repository layout (new monorepo)
 ```
-nitiflow-v2/
-  proto/nitiflow/<svc>/v1/*.proto      buf.yaml, buf.gen.yaml   (APIs + events.proto)
+asset-flow/
+  proto/assetflow/<svc>/v1/*.proto      buf.yaml, buf.gen.yaml   (APIs + events.proto)
   services/<svc>/                       clean architecture per service — exact layout and rules in spec/02 §1
     cmd/<svc>/main.go                   composition root
     internal/{entity,usecase,adapter,infrastructure}

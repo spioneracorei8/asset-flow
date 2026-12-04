@@ -1,7 +1,7 @@
 # P00 — Repository bootstrap, toolchain, CI
 
-**Goal:** an empty-but-working monorepo `nitiflow-v2/` with pinned versions, code generation, linting and CI, so every later step only adds features.
-**Depends on:** nothing. Owner decisions of `checklists/conflicts-and-decisions.md` §C recorded in `docs/DECISIONS.md` (copy the defaults if the owner has not answered yet and mark them "default, pending owner").
+**Goal:** an empty-but-working monorepo `asset-flow/` with pinned versions, code generation, linting and CI, so every later step only adds features.
+**Depends on:** nothing. Decisions of `checklists/conflicts-and-decisions.md` §C and §D recorded in `docs/DECISIONS.md` (all decided; the owner delegated them on 2026-12-04).
 **Read first:** `00-MASTER-PROMPT.md`, `prompts/_COMMON.md`, `spec/00-overview-glossary.md`, `spec/01-architecture.md` (§2, §11, §12), `spec/02-engineering-conventions.md` (§1 clean architecture, §4 `id` keys), `spec/09-grpc-contracts.md`, `spec/15-messaging-kafka.md` (§2, §3.3, §8), `checklists/validation-log.md`, `checklists/qa-gates.md`.
 
 ## Scope

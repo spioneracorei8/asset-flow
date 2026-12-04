@@ -4,7 +4,7 @@
 > MFA บังคับสำหรับสิทธิ์สูง, token อายุสั้น, token ไม่ออกไปถึง browser) และวางมาตรฐานความปลอดภัยทั้งระบบตาม OWASP ASVS ระดับ 2
 
 Target: **OWASP ASVS 5.0 Level 2** for the whole system, Level 3 controls for authentication, session management and posting/approval actions.
-Realm export to start from: `spec/keycloak/realm-nitiflow.json` (validated by importing into Keycloak 26.8; see `checklists/validation-log.md`).
+Realm export to start from: `spec/keycloak/realm-assetflow.json` (validated by importing into Keycloak 26.8; see `checklists/validation-log.md`).
 
 ---
 
@@ -19,7 +19,7 @@ Realm export to start from: `spec/keycloak/realm-nitiflow.json` (validated by im
 | Observability | `--metrics-enabled=true`, `--health-enabled=true` on management port 9000 (internal only); event logging on |
 | Clustering | 2 replicas, Infinispan embedded (default), sticky sessions not required |
 
-## 2. Realm `nitiflow`
+## 2. Realm `assetflow`
 | Setting | Value | Why |
 |---|---|---|
 | Login with | username = employee code (`emp_code`), email optional | legacy users log in with employee code |
@@ -28,13 +28,13 @@ Realm export to start from: `spec/keycloak/realm-nitiflow.json` (validated by im
 | Remember me | off | shared office PCs |
 | Edit username | off | `emp_code` is a key |
 | SSL required | `all` | |
-| Password policy | `length(12) and upperCase(1) and lowerCase(1) and digits(1) and notUsername and notEmail and passwordHistory(12) and maxLength(128) and hashIterations(210000)` + `passwordBlacklist(nitiflow-blacklist.txt)` (top 100 k common passwords) | NIST 800-63B aligned; long but no frequent forced change |
-| Password expiry | none for normal users; 180 days for AdminNF and break-glass | |
+| Password policy | `length(12) and upperCase(1) and lowerCase(1) and digits(1) and notUsername and notEmail and passwordHistory(12) and maxLength(128) and hashIterations(210000)` + `passwordBlacklist(assetflow-blacklist.txt)` (top 100 k common passwords) | NIST 800-63B aligned; long but no frequent forced change |
+| Password expiry | none for normal users; 180 days for AdminAF and break-glass | |
 | Brute force detection | on; `permanentLockout=false`, `maxLoginFailures=5`, `waitIncrementSeconds=60`, `maxFailureWaitSeconds=900`, `failureResetTimeSeconds=900`, `quickLoginCheckMilliSeconds=1000`, `minimumQuickLoginWaitSeconds=60` | |
 | OTP policy | TOTP, SHA256, 6 digits, 30 s, look-around 1 | works with common authenticator apps |
 | WebAuthn | passwordless policy enabled (passkeys) — **recommended for elderly users**: one tap/fingerprint, no code typing | |
 | Required actions | `UPDATE_PASSWORD` for new users; `CONFIGURE_TOTP` or `webauthn-register` for MFA users | |
-| Login theme | custom `nitiflow` theme: Thai text, 20 px base font, 48 px buttons, high contrast, show/hide password toggle, caps-lock warning | elderly-friendly |
+| Login theme | custom `assetflow` theme: Thai text, 20 px base font, 48 px buttons, high contrast, show/hide password toggle, caps-lock warning | elderly-friendly |
 | Internationalisation | default locale `th`, supported `th`, `en` | |
 | Events | save login + admin events 90 days; ship to log pipeline | audit |
 
@@ -50,36 +50,36 @@ Realm export to start from: `spec/keycloak/realm-nitiflow.json` (validated by im
 | Key rotation | add new key every 90 days, keep previous active for verify 7 days |
 
 ### 2.2 MFA rule
-Browser flow = copy of built-in `browser` with **Conditional OTP/WebAuthn**: required when the user has realm role `mfa_required`. `identity` grants/removes `mfa_required` automatically: any user holding AdminNF, FinAccDirector, AccountingManager, FinanceManager, Director, Auditor, or any permission key `approval*`, `post_gl`, `reverse`, `cancel` on financial menus MUST have MFA. Others may opt in from their profile page.
+Browser flow = copy of built-in `browser` with **Conditional OTP/WebAuthn**: required when the user has realm role `mfa_required`. `identity` grants/removes `mfa_required` automatically: any user holding AdminAF, FinAccDirector, AccountingManager, FinanceManager, Director, Auditor, or any permission key `approval*`, `post_gl`, `reverse`, `cancel` on financial menus MUST have MFA. Others may opt in from their profile page.
 
 ### 2.3 Clients
 | Client | Type | Flow | Notes |
 |---|---|---|---|
-| `nitiflow-web` | confidential | Authorization Code + **PKCE S256** required | redirect URIs exact (`https://app.<domain>/api/auth/callback`), post-logout exact, web origins `+`; front-channel logout off, **back-channel logout URL** `https://app.<domain>/api/auth/backchannel-logout` with session required; client authenticator `client-jwt` (private key JWT) |
-| `svc-<name>` (one per service) | confidential, service account only | client credentials | used by jobs and Kafka consumers when they call other services' RPCs; audience `nitiflow-api`; no user roles |
+| `assetflow-web` | confidential | Authorization Code + **PKCE S256** required | redirect URIs exact (`https://app.<domain>/api/auth/callback`), post-logout exact, web origins `+`; front-channel logout off, **back-channel logout URL** `https://app.<domain>/api/auth/backchannel-logout` with session required; client authenticator `client-jwt` (private key JWT) |
+| `svc-<name>` (one per service) | confidential, service account only | client credentials | used by jobs and Kafka consumers when they call other services' RPCs; audience `assetflow-api`; no user roles |
 | `svc-identity-admin` | confidential, service account | client credentials | realm-management roles **only** `manage-users`, `view-users`, `query-users` — used by `identity` to create/disable users, set required actions, logout sessions, grant `mfa_required` |
 
-All clients: `fullScopeAllowed=false`, audience mapper adding `nitiflow-api`, protocol mapper for `emp_code` (user attribute) into access token, consent off, implicit/password grants off.
+All clients: `fullScopeAllowed=false`, audience mapper adding `assetflow-api`, protocol mapper for `emp_code` (user attribute) into access token, consent off, implicit/password grants off.
 
 ### 2.4 User lifecycle (owned by `identity`)
-1. AdminNF creates user in NitiFlow (emp code, names, email optional, roles, scopes) → `identity` creates the Keycloak user (enabled, `UPDATE_PASSWORD` + MFA action when required) and shows a one-time temporary password to the admin.
-2. Deactivate in NitiFlow → Keycloak `enabled=false` + `POST /users/{id}/logout` (kills sessions) + BFF sessions revoked by back-channel logout. Self-deactivation is forbidden (legacy rule).
+1. AdminAF creates user in Asset Flow (emp code, names, email optional, roles, scopes) → `identity` creates the Keycloak user (enabled, `UPDATE_PASSWORD` + MFA action when required) and shows a one-time temporary password to the admin.
+2. Deactivate in Asset Flow → Keycloak `enabled=false` + `POST /users/{id}/logout` (kills sessions) + BFF sessions revoked by back-channel logout. Self-deactivation is forbidden (legacy rule).
 3. Role or scope change → `identity` bumps `authz_version` for the user; cached decisions (30 s) are dropped in every replica of every service via the broadcast Kafka event `AuthzChanged` (topic `identity.authz-change.v1`, `spec/15 §6`); privileged role added → `mfa_required` granted.
 4. Keycloak user id (`sub`) is stored in `identity.user.keycloak_id`; `emp_code` unique.
 
 ## 3. BFF session security (`web`)
 - Auth via `openid-client` (or Auth.js v5 if P00 confirms it supports PKCE + back-channel logout with the pinned Next.js); tokens never sent to the browser.
-- Cookie `__Host-nf_session`: `HttpOnly; Secure; SameSite=Lax; Path=/`, value = random 256-bit session id; session store Valkey with AES-GCM encrypted token blob; idle 30 min, absolute 10 h.
-- CSRF: Server Actions rely on Next.js origin checks **plus** custom header `x-nf-csrf` double-submit for route handlers that mutate.
+- Cookie `__Host-af_session`: `HttpOnly; Secure; SameSite=Lax; Path=/`, value = random 256-bit session id; session store Valkey with AES-GCM encrypted token blob; idle 30 min, absolute 10 h.
+- CSRF: Server Actions rely on Next.js origin checks **plus** custom header `x-af-csrf` double-submit for route handlers that mutate.
 - Security headers: CSP with per-request nonce (`default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'`), HSTS 2 years preload, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` minimal, COOP `same-origin`.
 - Rate limits (per IP + per user, Valkey token bucket): login 10/min, mutations 60/min, exports 10/min, uploads 20/min.
 - Re-authentication (step-up, `max_age=300` + `acr` check) before: approving payments/PV, posting GL, reversing JV, period open/close, role/permission changes, user deactivation.
 
 ## 4. Service-to-service
-- mTLS (internal CA, SPIFFE-style SAN `spiffe://nitiflow/<svc>`); allow-list of caller identities per RPC in each service (e.g. only `receivable`, `payable`, `ledger` may call `PostingService/*`).
-- JWT validation on every RPC: issuer, audience `nitiflow-api`, `exp`/`nbf` with 30 s skew, ES256 key from cached JWKS (refresh on unknown `kid`).
+- mTLS (internal CA, SPIFFE-style SAN `spiffe://assetflow/<svc>`); allow-list of caller identities per RPC in each service (e.g. only `receivable`, `payable`, `ledger` may call `PostingService/*`).
+- JWT validation on every RPC: issuer, audience `assetflow-api`, `exp`/`nbf` with 30 s skew, ES256 key from cached JWKS (refresh on unknown `kid`).
 - System jobs act as user `system` (emp_code `system`) for audit columns — same as legacy.
-- Kafka (`spec/15 §9`): mTLS on every listener (client, inter-broker, controller) with certificates from the same internal CA (`CN=<svc>,OU=nitiflow` → principal `User:<svc>`), TLS 1.3, StandardAuthorizer with deny-by-default ACLs generated from the topic catalogue (a service can write only the topics it produces and read only the topics it consumes), `auto.create.topics.enable=false`, no listener reachable outside the cluster network, broker volumes encrypted. Messages never carry national ID, phone, e-mail or full bank account numbers; a consumer acting on a message uses the actor id from the envelope for audit columns.
+- Kafka (`spec/15 §9`): mTLS on every listener (client, inter-broker, controller) with certificates from the same internal CA (`CN=<svc>,OU=assetflow` → principal `User:<svc>`), TLS 1.3, StandardAuthorizer with deny-by-default ACLs generated from the topic catalogue (a service can write only the topics it produces and read only the topics it consumes), `auto.create.topics.enable=false`, no listener reachable outside the cluster network, broker volumes encrypted. Messages never carry national ID, phone, e-mail or full bank account numbers; a consumer acting on a message uses the actor id from the envelope for audit columns.
 
 ## 5. Data protection
 | Data | Control |
@@ -99,7 +99,7 @@ All clients: `fullScopeAllowed=false`, audience mapper adding `nitiflow-api`, pr
 - Excel imports: parse with `excelize` streaming reader, reject macros (`.xlsm`), cap rows/columns/cell length, formula injection protection on **exports** (prefix `'` when a cell starts with `= + - @`).
 - Dependency policy: Renovate weekly; CI fails on high/critical CVEs (`govulncheck`, `npm audit --omit=dev`, Trivy).
 - Container hardening: non-root UID, read-only root FS, drop all capabilities, seccomp `RuntimeDefault`, no shell in prod images.
-- Network: default-deny NetworkPolicies; only `web` and Keycloak exposed via ingress; admin endpoints internal; Kafka reachable only from NitiFlow service pods and the provisioning job.
+- Network: default-deny NetworkPolicies; only `web` and Keycloak exposed via ingress; admin endpoints internal; Kafka reachable only from Asset Flow service pods and the provisioning job.
 - Audit: login events (Keycloak), every mutation (service `audit_log`), every export/download (platform `file_access_log`), every permission change (`identity`). Audit viewer for Auditor role (read-only).
 
 ## 7. Known legacy security findings to NOT repeat
@@ -109,7 +109,7 @@ All clients: `fullScopeAllowed=false`, audience mapper adding `nitiflow-api`, pr
 
 ## 8. Security acceptance tests
 1. Brute force: 5 wrong passwords → login blocked ≥ 60 s; event recorded.
-2. User with AdminNF and no MFA configured is forced to configure OTP/WebAuthn at next login.
+2. User with AdminAF and no MFA configured is forced to configure OTP/WebAuthn at next login.
 3. Deactivated user: active session is terminated within 60 s; API calls with old token fail after ≤ 5 min (token lifespan) and immediately at BFF.
 4. Access token copied from server memory cannot be used against services from outside the cluster (mTLS).
 5. Changing a role removes a permission within 30 s.

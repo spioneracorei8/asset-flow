@@ -1,7 +1,7 @@
 -- ledger schema (spec/28–32). Run as mig_ledger.
 \set ON_ERROR_STOP on
 SET search_path = ledger;
-CALL public.nf_create_common_tables('ledger');
+CALL public.af_create_common_tables('ledger');
 
 CREATE TABLE coa_group (
   id           integer PRIMARY KEY,

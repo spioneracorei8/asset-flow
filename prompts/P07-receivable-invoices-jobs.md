@@ -2,7 +2,7 @@
 
 **Goal:** every invoice flow of legacy, manual and automatic, posting through ledger.
 **Depends on:** P06.
-**Read first:** `prompts/_COMMON.md`, `spec/20`, `spec/21`, `spec/31 §10` (card upsert), `spec/15` (§6 receivable rows, §7 fan-out and bulk operations), `spec/proto/nitiflow/receivable/v1/events.proto`, `spec/07` (INV, CN, DN, CANCEL_*), `spec/08` (jobs 1–9, 8b), `spec/14` (`INVOICE/*`, `PO/AUTO_INVOICE`), `spec/06 §4.1` (`INV_*`, `INVOICE_DOC`), `spec/34` (invoice, CN/DN PDFs, exports), `spec/db/30_receivable.sql`, `spec/proto/nitiflow/receivable/v1/invoice.proto`.
+**Read first:** `prompts/_COMMON.md`, `spec/20`, `spec/21`, `spec/31 §10` (card upsert), `spec/15` (§6 receivable rows, §7 fan-out and bulk operations), `spec/proto/assetflow/receivable/v1/events.proto`, `spec/07` (INV, CN, DN, CANCEL_*), `spec/08` (jobs 1–9, 8b), `spec/14` (`INVOICE/*`, `PO/AUTO_INVOICE`), `spec/06 §4.1` (`INV_*`, `INVOICE_DOC`), `spec/34` (invoice, CN/DN PDFs, exports), `spec/db/30_receivable.sql`, `spec/proto/assetflow/receivable/v1/invoice.proto`.
 **Legacy sources:** `api/apis/invoice-service/**` incl. **all** `docs/*.md`, `GL_JOURNAL_VOUCHER_API_SPEC.md`, `internal/core/services/{invoice_*,meter_impl,customer_auto_invoice*,water_invoice*,vacant_unit_common_fee*,fine_invoice*,contract_ar_invoice*,auto_po_invoice*,cron}.go`; PRD `scaffold/docs/01-modules/transaction/{Invoice,developer-invoice-auto-job}`; UI `web/backoffice/src/app/ar/invoice/**`, `components/ar/invoice/**`.
 
 ## Scope

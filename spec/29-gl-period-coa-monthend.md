@@ -28,7 +28,7 @@ Owner: `ledger`. Legacy: `gl-service/internal/core/services/{period_close_servic
 - Option typeahead: search, code-start, paging.
 
 ## 3. Month-end configuration (การตั้งค่าปิดงวด)
-`monthend_config(monthend_id, target_coa_id, side, coa_id, type_doc, detail, is_active)`. Known `monthend_id`: 4 = AMORTIZE (card recurring, `spec/31 §2`), Reconcile-In (invoice/receipt adjust & auto-clear balance accounts), Reconcile-Out (PV). Screens list target accounts and their side rows; AdminNF/AccountingManager edit. Business constants kept: receivable doc credit COA 2217 (doc 21), payable doc credit COA 19 (doc 31) used to look up targets.
+`monthend_config(monthend_id, target_coa_id, side, coa_id, type_doc, detail, is_active)`. Known `monthend_id`: 4 = AMORTIZE (card recurring, `spec/31 §2`), Reconcile-In (invoice/receipt adjust & auto-clear balance accounts), Reconcile-Out (PV). Screens list target accounts and their side rows; AdminAF/AccountingManager edit. Business constants kept: receivable doc credit COA 2217 (doc 21), payable doc credit COA 19 (doc 31) used to look up targets.
 
 ## 4. Report templates (แบบฟอร์มงบ, menu `report-template`)
 Templates define the lines of the balance sheet / P&L / notes (group → account ranges, signs, subtotals) used by report-1 and the financial report package (`spec/32`, `spec/33`). Legacy: `mas_report_template` + `report-accounting-service/internal/core/services/{financial_statements_report,balance_sheet_report,notes_report}.go`. CRUD by AccountingManager; versioned; active flag.

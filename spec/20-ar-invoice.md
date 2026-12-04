@@ -17,7 +17,7 @@ Owner: `receivable`. Legacy: `scaffold/docs/01-modules/transaction/Invoice/prd.m
 | CANCEL_REQUESTED | 7 | รออนุมัติยกเลิก |
 
 Invoice types (legacy ids, code-verified): **5** ค่าปรับ (fine), **6** ค่าติดตามทวงถาม (collection fee), **7** ทั้งโครงการ (project-wide, no unit — water / vacant-unit / auto-PO developer invoices), **8** รายห้อง (per unit — manual per-unit, customer auto common fee, AR contract); id 2 appears in legacy contract-AR repository code; the complete list and Thai names come from the legacy `mas_invoice_type` export (`spec/14 §2`). Calculation types: `AMOUNT_TIMES_AREA`, `AMOUNT`, `AMOUNT_ALLOCATE_BY_AREA` (allocate by area share, remainder to the last unit).
-`prosecute_status_id` of the **invoice** (FR-13), code-verified: NULL = none, **1**, **2**. Labels differ between legacy services (invoice-service `mas_prosecute_status`: 1 เตรียมฟ้องร้อง, 2 ฟ้องร้อง; receipt-service: 1 อยู่ระหว่างฟ้องร้อง, 2 ฟ้องร้องเสร็จสิ้น) — v2 shows the labels from the legacy `mas_prosecute_status` table and keeps the **behaviour**: 1 blocks receipts, 2 allows receipts only for users holding `receipt:approval` (`spec/22 §3`). See conflicts B-10.
+`prosecute_status_id` of the **invoice** (FR-13), code-verified: NULL = none, **1**, **2**. Labels differ between legacy services (invoice-service `mas_prosecute_status`: 1 เตรียมฟ้องร้อง, 2 ฟ้องร้อง; receipt-service: 1 อยู่ระหว่างฟ้องร้อง, 2 ฟ้องร้องเสร็จสิ้น) — v2 shows the invoice-service labels (1 เตรียมฟ้องร้อง, 2 ฟ้องร้อง; decision D-4) and keeps the **behaviour**: 1 blocks receipts, 2 allows receipts only for users holding `receipt:approval` (`spec/22 §3`).
 
 ## 2. Create invoices (P-WIZARD)
 Steps: 1 เลือกโครงการและประเภท → 2 เลือกห้อง/ลูกค้าและรายการ → 3 ตรวจสอบ (preview + GL preview) → 4 ยืนยัน.
@@ -26,7 +26,7 @@ Steps: 1 เลือกโครงการและประเภท → 2 �
 - Common-fee periods follow the project billing cycle and only periods not yet invoiced for that unit can be chosen; water lines are created from the **water-meter import** (§2.2).
 - VAT: **exclusive** for water (`vat = amount × rate / 100`), **inclusive** for all other income (`vat = total × rate / (100 + rate)`); project non-VAT → 0. Round half away from zero, 2 dp per line.
 - Installment condition (FR-2.1): an invoice may be split into installments with due dates.
-- Max 2,000 invoices per action; creation is **asynchronous** for > 50 invoices (job record with progress `กำลังสร้าง 120/2,000`): the operation is split into chunks published to `receivable.work.v1` and processed by workers on all replicas (`spec/15 §7.2`); stuck chunks are re-published by job `AR_RETRY_PROCESSING_INVOICES` (legacy resume behaviour).
+- Max 2,000 invoices per action (`maxBulkInvoiceOperation`). Creation from a draft is **always processed in the background** (legacy `CreateInvoice` → draft status `processing` → `startProcessingInvoice`): the document numbers of the whole draft are reserved first as one block (`ensureReservation`, legacy `generate-block`, so a resume reuses them), invoices are built and posted in chunks of 50 (`chunkSize`), the UI polls the draft status and shows `กำลังสร้างใบแจ้งหนี้ กรุณารอระบบสร้างสำเร็จ และตรวจสอบภายหลัง` (legacy text without its last clause `ระบบจะทำการส่งไปยังระบบ smartworld อัตโนมัติ`, because the Smart World sync is cut). v2 publishes the chunks to `receivable.work.v1` for workers on all replicas (`spec/15 §7.2`); stuck chunks are re-published by job `AR_RETRY_PROCESSING_INVOICES` (legacy resume behaviour). (An earlier draft said "asynchronous only above 50 invoices" — not in code.)
 - Dates: invoice date ≤ today (unless job), due date ≥ invoice date, posting date in an open AR period **and** open GL period (`period guard`: AR locked and not special-open → error naming `AR`; GL locked → error naming `JV`; no period → `ไม่พบรอบบัญชีที่เปิดอยู่`).
 - Document number: profile `INV` (`spec/07`), by posting date.
 - On create (one transaction + posting protocol `spec/01 §4.4`):
@@ -85,7 +85,7 @@ Re-posts the invoice journal from current invoice data (Prepare with version + 1
 
 ## 6. Other functions
 - **List (FR-1, P-LIST)**: filters project, invoice no range, unit/house no, customer, type, status tabs (with counts), invoice/due/posting date ranges, prosecute flag; columns เลขที่, วันที่, ห้อง/บ้านเลขที่, ลูกค้า, ประเภท, ยอดรวม, คงค้าง, ครบกำหนด, สถานะ.
-- **Preview (FR-3)** and **print (FR-7)**: PDF per legacy layout (`spec/34`), original/copy; batch print async.
+- **Preview (FR-3)** and **print (FR-7)**: PDF per legacy layout (`spec/34`), original/copy; printing runs asynchronously when mode = `all` or more than 10 invoices are selected (`invoicePDFAsyncThreshold`).
 - **Send** (replaces FR-6 "ส่ง Smart World"; legacy `/sync/smartworld`, `/sync/customer/:id` are cut): `invoice:send_mail` publishes the PDF to the unit's owners' inbox (phase-2 portal) and, if SMTP is on, emails the customer.
 - **Export (FR-10)** Excel ≤ 10,000 rows.
 - **Prosecute status (FR-13)** shown and enforced (receipts).

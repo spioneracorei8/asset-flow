@@ -2,7 +2,7 @@
 # Re-runnable validation of spec/db/*.sql on a throw-away PostgreSQL 18 container.
 # Usage: bash _research/audit/validate_ddl.sh   (from nitiflow-system/)
 set -euo pipefail
-C=nf-ddl-test
+C=af-ddl-test
 DB_DIR="$(cd "$(dirname "$0")/../../spec/db" && pwd)"
 docker rm -f $C >/dev/null 2>&1 || true
 docker run -d --name $C -e POSTGRES_PASSWORD=pw postgres:18 >/dev/null
@@ -49,7 +49,7 @@ BEGIN EXECUTE stmt; RAISE NOTICE 'PASS accepted: %', label; END $$;
 
 -- common tables (receivable schema as example)
 SET ROLE svc_receivable;
-SELECT pg_temp.expect_ok('outbox valid topic', $q$INSERT INTO receivable.outbox (topic, record_key, event_type, payload) VALUES ('receivable.invoice.v1','i1','nitiflow.receivable.v1.InvoiceIssued','\x0a01'::bytea)$q$);
+SELECT pg_temp.expect_ok('outbox valid topic', $q$INSERT INTO receivable.outbox (topic, record_key, event_type, payload) VALUES ('receivable.invoice.v1','i1','assetflow.receivable.v1.InvoiceIssued','\x0a01'::bytea)$q$);
 SELECT pg_temp.expect_fail('outbox bad topic name', $q$INSERT INTO receivable.outbox (topic, record_key, event_type, payload) VALUES ('Invoices','i1','x','\x00'::bytea)$q$);
 SELECT pg_temp.expect_fail('outbox payload > 256 KiB', $q$INSERT INTO receivable.outbox (topic, record_key, event_type, payload) VALUES ('receivable.invoice.v1','i1','x', convert_to(repeat('a', 262145),'UTF8'))$q$);
 SELECT pg_temp.expect_ok('inbox first', $q$INSERT INTO receivable.inbox (consumer_group, event_id, topic, kafka_partition, kafka_offset) VALUES ('receivable.ref-sync','01890000-0000-7000-8000-000000000001','master.project.v1',0,1)$q$);

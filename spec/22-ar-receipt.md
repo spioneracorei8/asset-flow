@@ -33,20 +33,20 @@ Difference kinds: `OVER_SHORT` (เงินขาด/เกิน), `REFUND` (�
 - Concurrency: advisory lock per `(project, customer, advance account type)` around advance deduction; invoice rows locked `FOR UPDATE` in id order.
 
 ## 4. Posting (document type RECEIPT via `spec/28`)
-- Dr bank (per receiving bank COA; last line takes rounding remainder) = total paid; Dr WHT; Dr DISCOUNT; Dr ADVANCE used (same COA as the original Cr); Cr FEE (card fee type 2); Cr RETURN (refund); Cr new advance (difference ADVANCE); OVER_SHORT Cr when over / Dr when short using `OVERPAY_VAT` or `OVERPAY_NON_VAT` by project VAT; income legs through GL config.
+- Dr bank (per receiving bank COA; last line takes rounding remainder) = total paid; Dr WHT; Dr DISCOUNT; Dr ADVANCE used (same COA as the original Cr); Cr FEE (card fee type 2); Cr RETURN (refund); Cr new advance (difference ADVANCE); OVER_SHORT Cr when over / Dr when short using `OVERPAY_VAT` or `OVERPAY_NONVAT` by project VAT; income legs through GL config.
 - Receipt before the invoice exists ("pre-invoice receipt"): Cr advance received (`coa_advance_id`, else `coa_id`) + Cr VAT param.
-- Parameters (module `RECEIPT_GL`): `VAT`, `WHT`, `DISCOUNT`, `RETURN`, `OVERPAY_VAT`, `OVERPAY_NON_VAT`, `CREDIT_CARD_FEE`.
+- Parameters (module `RECEIPT_GL`, keys exactly as legacy `receipt-service/internal/core/domain/gl.go`): `VAT`, `WHT`, `DISCOUNT`, `OVERPAY_VAT`, `OVERPAY_NONVAT`, `PENDING_TRANSFER_VAT`, `PENDING_TRANSFER_NONVAT`, `CREDIT_CARD_FEE`, `RETURN`, `ADVANCE`, `REVENUE_VAT` (legacy hard-coded COA 2773 before this parameter existed).
 - GL posting date = first payment date; **cross-month transfer** (transfer date in an earlier month than the receipt) → posting date = today.
 - On create: invoice paid amounts and statuses updated (4 when settled, else 3), advance usages created, advance balances created from ADVANCE differences/type 3.
 
 ### 4.1 Auto-clear (ledger, called through the posting protocol right after the receipt posting)
 | Case | Doc | Posting date |
 |---|---|---|
-| mPay | 60 (`ADJ_RECON`) | payment date + 1 working day |
+| mPay | 60 | payment date + 1 working day |
 | transfer (same month) / cheque | 61 (auto) | payment date |
 | credit card | 61 | receipt date |
 | cross-month transfer | 62 (pending transfer) | today; consumes pending-transfer deposits FIFO by transfer date + bank; Dr pending-transfer COA (param by project VAT) |
-Legs: Cr incoming (receipt bank leg), Dr balance account via month-end config. Open items stamped cleared. Reverse = doc 63 (`REVERSE_RECON`). The receipt is rejected if auto-clear validation fails (validate before create).
+Legs: Cr incoming (receipt bank leg), Dr balance account via month-end config. Open items stamped cleared. Reverse = doc 63. (Document numbers 60–63 are code-verified in `gl-service/internal/core/services/auto_clear_decide_impl.go`; their profile code names come from the legacy `mas_doc_no_profile` export, `spec/07 §3`.) The receipt is rejected if auto-clear validation fails (validate before create).
 
 ## 5. Cancel (FR-9)
 - Requires `receipt:cancel` or `receipt:approval`; status must be 1; if an advance created by this receipt has been used → blocked.

@@ -2,7 +2,7 @@
 
 **Goal:** the PO approval chain and accrual posting exactly as legacy, plus the in-app replacement for the Site Service feed.
 **Depends on:** P06 (posting), P05 (vendors, contracts, ratios).
-**Read first:** `prompts/_COMMON.md`, `spec/24` (incl. §4.1 PO card recurring), `spec/27 §3–4`, `spec/31 §7, §10` (card upsert / check / cancel by source, dates copied back), `spec/15` (§6 payable rows), `spec/proto/nitiflow/payable/v1/events.proto`, `spec/07` (PO, PO_31, CANCEL_PO, ADJ for tax transfer), `spec/08` (jobs 10, 11), `spec/14` (`PO/*`, `AUTO_PO/*`, `TAX_TRANSFER/DIFF_AMOUNT`), `spec/06 §2` (`AP_ATTACHMENT`), `spec/34` (PO request, direct PO PDFs), `spec/db/40_payable.sql`.
+**Read first:** `prompts/_COMMON.md`, `spec/24` (incl. §4.1 PO card recurring), `spec/27 §3–4`, `spec/31 §7, §10` (card upsert / check / cancel by source, dates copied back), `spec/15` (§6 payable rows), `spec/proto/assetflow/payable/v1/events.proto`, `spec/07` (PO, PO_31, CANCEL_PO, ADJ for tax transfer), `spec/08` (jobs 10, 11), `spec/14` (`PO/*`, `AUTO_PO/*`, `TAX_TRANSFER/DIFF_AMOUNT`), `spec/06 §2` (`AP_ATTACHMENT`), `spec/34` (PO request, direct PO PDFs), `spec/db/40_payable.sql`.
 **Legacy sources:** `api/apis/accounts-payable-service/internal/core/{domain,services}/{purchase_order*,role_hierarchy,auto_po*,direct_po*,tax_transfer*}.go`, `purchase_order_evidence.go`, `purchase_order_flow.go`, `api/shared-apis/scheduler-service/internal/core/jobs/contract_ap_purchase_order_job.go`, master `contract_ap_purchase_order_job_router.go`, PRDs `scaffold/docs/01-modules/transaction/{account-payment,po-auto-invoice-job}`, `GL/tax-transfer`, UI `web/backoffice/src/app/ap/{purchase-order,direct-po}/**`, `app/gl/tax-account/**`.
 
 ## Scope

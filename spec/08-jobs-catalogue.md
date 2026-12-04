@@ -4,7 +4,7 @@
 > งานที่เคยส่งข้อมูลออกนอกระบบ (CRM/Smart World/Site Service ผ่าน Kafka/RabbitMQ ของระบบภายนอก) ถูกตัดทิ้ง อีเมลแจ้งเตือนเปลี่ยนเป็นแจ้งเตือนในระบบ
 > งานหนักแบบ **fan-out** แตกเป็นงานย่อยรายโครงการผ่าน Kafka work topic ให้หลายเครื่องช่วยกันทำ (ผลลัพธ์ทางธุรกิจเหมือนรันทีละโครงการ)
 
-Common rules (`spec/01 §9`): advisory lock per job (only one replica schedules), `job_execution` row per attempt, per-item isolation, manual trigger `JobService/RunJob` (AdminNF; AccountingManager for accounting jobs), schedules editable in `job_schedule` table, default enabled in production only when `SCHEDULE_ENABLE=true`.
+Common rules (`spec/01 §9`): advisory lock per job (only one replica schedules), `job_execution` row per attempt, per-item isolation, manual trigger `JobService/RunJob` (AdminAF; AccountingManager for accounting jobs), schedules editable in `job_schedule` table, default enabled in production only when `SCHEDULE_ENABLE=true`.
 Mode **fan-out** (marked *FO* below): the scheduler writes one `job_execution_item` per project and publishes `JobWorkItem`s to `<svc>.work.v1`; workers on all replicas run the per-project use case (same per-candidate transactions and idempotency keys as a sequential run); the last item closes the execution (`spec/15 §7.1`). Jobs without *FO* run in the scheduling replica.
 
 ## 1. Jobs
@@ -21,7 +21,7 @@ Mode **fan-out** (marked *FO* below): the scheduler writes one `job_execution_it
 | 8b | `AR_RETRY_PROCESSING_CANCELLATIONS` | receivable | `*/20 * * * *` | finish bulk cancel-all invoice operations stuck in PROCESSING (legacy `RETRY_PROCESSING_CANCEL_INVOICES`) | 21 |
 | 9 | `AR_AUTO_PO_INVOICE` | receivable | `*/30 * * * *` | process pending auto-PO invoice requests recorded by the consumer of `payable.auto-po.v1` (retry cadence of legacy): project-wide developer invoice per auto-PO period (amounts copied from POs, COA remap by parameter `PO/AUTO_INVOICE`) | 21 |
 | 10 | `AP_CONTRACT_PO` | payable | `0 1 * * *` (batch 50) | *FO* POs from AP contract installments due | 24 |
-| 11 | `AP_AUTO_PO_SERVICE_REPAIR` | payable | `0 9 25-31,1 * *` | *FO* **replaces Site-Service pull**: for low-rise AP projects, reads the month's service (S001) and repair (R001) vendor payments recorded **in NitiFlow** (`spec/24 §auto-PO`), creates one PO per category split by the period's developer/juristic ratio, leaves it at `รออนุมัติโดยบัญชี`; marks the period complete when both categories succeeded | 24 |
+| 11 | `AP_AUTO_PO_SERVICE_REPAIR` | payable | `0 9 25-31,1 * *` | *FO* **replaces Site-Service pull**: for low-rise AP projects, reads the month's service (S001) and repair (R001) vendor payments recorded **in Asset Flow** (`spec/24 §auto-PO`), creates one PO per category split by the period's developer/juristic ratio, leaves it at `รออนุมัติโดยบัญชี`; marks the period complete when both categories succeeded | 24 |
 | 12 | `CARD_RECURRING_AUTO_RECOGNIZE_AP_NON_JURISTIC` | ledger | `0 22 3 * *` | *FO* | 31 |
 | 13 | `CARD_RECURRING_AUTO_RECOGNIZE_AR` | ledger | `0 22 4 * *` | *FO* | 31 |
 | 14 | `CARD_RECURRING_AUTO_RECOGNIZE_AP_JURISTIC` | ledger | `0 22 7 * *` | *FO* | 31 |
@@ -44,7 +44,7 @@ Mode **fan-out** (marked *FO* below): the scheduler writes one `job_execution_it
 | 27 | `PLATFORM_FILE_GC` | platform | `0 * * * *` | delete unattached uploads > 24 h | 06 |
 | 28 | `IDENTITY_AUTHZ_CACHE_WARMUP` | identity | on start | — | 04 |
 
-Legacy job → v2 mapping (cut): `sync-important-phones` (Smart World) → phone directory edited in NitiFlow (`spec/11`); `bill-payment-alert` (Kafka to Smart World) → phase-2 resident portal notification; `site-service-master-data-sync` → job 11 + in-app vendor/work-category masters; CRM master sync, project CRM outbox, AP Kafka consumers, SSM project/user consumers and daily job → replaced by in-app user/scope management (`spec/04`) and masters (`spec/11–13`).
+Legacy job → v2 mapping (cut): `sync-important-phones` (Smart World) → phone directory edited in Asset Flow (`spec/11`); `bill-payment-alert` (Kafka to Smart World) → phase-2 resident portal notification; `site-service-master-data-sync` → job 11 + in-app vendor/work-category masters; CRM master sync, project CRM outbox, AP Kafka consumers, SSM project/user consumers and daily job → replaced by in-app user/scope management (`spec/04`) and masters (`spec/11–13`).
 
 ## 2. Legacy references for exact content of alerts
 `scheduler-service/internal/core/services/send_mail_service.go`, `invoice_horizontal_mail.go`, `bank_statement_mail.go`, `common_fee_collection_mail.go`, `common_fee_collection_report.go`, `internal/core/jobs/*.go`. Each alert keeps the legacy subject text and table columns; recipients become role/project based notification targets (legacy used parameter e-mail lists → v2 parameter lists of **roles**).

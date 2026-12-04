@@ -1,11 +1,11 @@
 # 00 — Overview and glossary
 
-> **สรุป (TH):** NitiFlow คือระบบบัญชีและการเงินสำหรับนิติบุคคลอาคารชุด/หมู่บ้านจัดสรร (≈1,100 โครงการ, ≈240,000 ห้อง/แปลง,
+> **สรุป (TH):** Asset Flow (ระบบใหม่แทน NitiFlow เดิม) คือระบบบัญชีและการเงินสำหรับนิติบุคคลอาคารชุด/หมู่บ้านจัดสรร (≈1,100 โครงการ, ≈240,000 ห้อง/แปลง,
 > ≈254,000 ลูกค้า, ≈52,000 ผู้จำหน่าย) — รายรับ (AR), รายจ่าย (AP), บัญชีแยกประเภท (GL), ข้อมูลหลัก, รายงาน และสิทธิ์ผู้ใช้
 > v2 สร้างใหม่ทั้งหมดโดยคงกติกาทางธุรกิจเดิมทุกข้อ
 
 ## 1. Business context
-- Users: on-site staff (OnsiteAdmin, BM/VM), regional managers (RM), Director/PM, back office (BocSmart), accounting (officer → senior → manager → director), finance, legal, auditors, AdminNF.
+- Users: on-site staff (OnsiteAdmin, BM/VM), regional managers (RM), Director/PM, back office (BocSmart), accounting (officer → senior → manager → director), finance, legal, auditors, AdminAF.
 - Flow summary: masters (project, units, owners, vendors, contracts) → AR (invoices by jobs or manually → receipts → auto-clear) → AP (PO → approvals → accounting accrual → PA → PV → cheque/transfer/text file) → GL (all documents post journals; adjustments; clearing; card recurring; period close) → reports and financial packages to projects.
 
 ## 2. Glossary (Thai ↔ English ↔ code)

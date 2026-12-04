@@ -12,7 +12,7 @@ Header `ณ วันที่ DD เดือน YYYY` (BE); filters project + 
 | Card | Source | Shows |
 |---|---|---|
 | รอบัญชีอนุมัติยกเลิกใบเสร็จ | receipts status 3 | count + amount; approve/reject inline with optimistic concurrency |
-| รายการที่รอผ่านใบเสร็จ | receipts (status 1) whose payment lines are not yet cleared (no auto-clear/pass JV) — no legacy query exists (PRD open question 2); confirm the definition with Accounting before P14 (`docs/OPEN_QUESTIONS.md`) | count + amount |
+| รายการที่รอผ่านใบเสร็จ | active receipts (status 1) whose receiving-bank leg is still an open item (not cleared by auto-clear or a manual clear) — legacy had no query (PRD open question 2); definition decided D-6 | count + Σ `total_paid` |
 | รอบัญชีอนุมัติรายการจ่าย | PO at PM-APPROVE/RM-APPROVE awaiting ACC | count + amount |
 | รอบัญชีอนุมัติเคลียร์เงินทดรองจ่าย | advance status 12 CLEAR_UNDER_REVIEW | count + amount (**v2 implements it**; legacy hard-coded 0) |
 | รออนุมัติ Post WHT | petty-cash WHT requests REQUESTED | count + WHT amount |

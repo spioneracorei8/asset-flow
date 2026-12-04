@@ -1,5 +1,7 @@
 # Requirements compliance — the owner's original prompt, item by item
 
+Second pass: 2026-12-04 (after the rename to Asset Flow and the delegated decisions).
+
 Source: the first message of the package-building session (role prompt §1–§9 + final objective, followed by the owner's own bullet list) and the owner's additions of 2026-12-03. Each row says where the package satisfies the item and how it was checked. "Rebuild note" marks items written for maintaining the legacy code base that had to be interpreted for a rebuild; the owner's explicit rebuild instructions take precedence (`checklists/conflicts-and-decisions.md` §C 14–16).
 
 ## A. Role prompt
@@ -41,7 +43,7 @@ Source: the first message of the package-building session (role prompt §1–§9
 | Create/update/delete/cancel conditions | per module spec; cancel flows incl. reversal postings |
 | Impact on linked data | Kafka events with consumers listed per topic (`spec/15 §6`), call graph (`spec/09 §4`) |
 | Permissions and roles | `spec/04`; hard-coded legacy role checks converted to permission keys with the same default grants (e.g. `spec/11 §2.6`, `spec/27 §3`) |
-| External systems | all cut (`spec/01 §1`); the only messaging system is NitiFlow's own Kafka |
+| External systems | all cut (`spec/01 §1`); the only messaging system is Asset Flow's own Kafka |
 | Do not change business logic arbitrarily | master prompt rule 2; every v2 change is listed in `checklists/conflicts-and-decisions.md` (A: PRD vs code, B: legacy issues, C: owner decisions) |
 
 ### §4 Database & data integrity
@@ -101,7 +103,7 @@ QA gates G1–G10 (`checklists/qa-gates.md`), security checklist, migration rehe
 ## B. Owner's requirements
 | # | Requirement | Where satisfied | Check |
 |---|---|---|---|
-| 1 | Business flow identical | module specs from legacy code; deviations listed (conflicts B/C) | 2026-12-03 sentence-by-sentence audit; e2e/UAT in P16 |
+| 1 | Business flow identical | module specs from legacy code; deviations listed (conflicts B/C/D) | 2026-12-03 sentence-by-sentence audit; 2026-12-04 automated check of every quoted Thai/English message and error code in all specs against the legacy code (676 + 27 strings) with each miss resolved; e2e/UAT in P16 |
 | 2 | Relationship redesign for speed/readability | `spec/10 §2` (schema per service, `ref_*` via Kafka, `rpt_*` views on replica, indexes) | DDL validated |
 | 3 | Keycloak instead of AP auth, very strong security | `spec/03`, realm export | realm imported and tested (validation log) |
 | 4 | Prompts "100 % ready" | complete prompt set + QA gates | **Honest limit:** no prompt set can guarantee 100 %; readiness comes from the gates, UAT, 3 migration rehearsals and parallel run (`README.md`) |
@@ -121,3 +123,5 @@ QA gates G1–G10 (`checklists/qa-gates.md`), security checklist, migration rehe
 | 18 (2026-12-03) | Apache Kafka as message broker / queue (high transaction volume) | `spec/15`; outbox → Kafka → inbox; fan-out work topics; mTLS + ACL | Kafka 4.4.0 dev and secure configs executed (validation log) |
 | 19 (2026-12-03) | Primary key in the form `id` | `spec/02 §4`; every table | catalogue query: 0 tables without a single-column `id` PK |
 | 20 (2026-12-03) | Go back end in clean architecture | `spec/02 §1`; archtest; P00/P02 deliverables | enforced by CI test (P00 acceptance 1) |
+| 21 (2026-12-04) | Rename the system to Asset Flow | product name Asset Flow; technical id `assetflow` (proto packages, Go module, realm, database, cert OU), prefix `af`, repo `asset-flow/`; legacy references keep NitiFlow (decision C-19) | after the rename: DDL 53 checks, protos generate + Go build, realm import + token (`aud=assetflow-api`), Kafka mTLS with `OU=assetflow` — all re-run |
+| 22 (2026-12-04) | Decide open points yourself so they follow the system's flow | all pending owner decisions closed (`checklists/conflicts-and-decisions.md` §D, D-1…D-10) | specs updated accordingly |

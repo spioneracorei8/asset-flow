@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package assetflow.platform.v1;
+
+option go_package = "assetflow/gen/go/assetflow/platform/v1;platformv1";
+
+// NotificationService replaces legacy AP Mail and notification-service (spec/06 §4).
+// Services do not call it to create notifications: they publish assetflow.platform.v1.NotificationRequested
+// to the Kafka topic platform.notification-command.v1 through their outbox (spec/15 §6).
+service NotificationService {
+  rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+  rpc ListMine(ListMineRequest) returns (ListMineResponse);
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+}
+
+message Target {
+  repeated string user_ids = 1;
+  int32 project_id = 2;
+  repeated string role_codes = 3;
+  bool include_all_project_users = 4;
+}
+
+message SubscribeRequest {
+  string user_id = 1;
+}
+
+message SubscribeResponse {
+  NotificationMessage notification = 1;
+}
+
+message NotificationMessage {
+  string id = 1; // notification.id (uuid)
+  string topic = 2;
+  string description = 3;
+  string redirect_to = 4;
+  string notification_type = 5;
+  string severity = 6;
+  string created_at = 7;
+  repeated string attachment_file_ids = 8;
+  bool is_read = 9;
+}
+
+message ListMineRequest {
+  bool unread_only = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListMineResponse {
+  repeated NotificationMessage items = 1;
+  int64 unread_count = 2;
+  int64 total_count = 3;
+}
+
+message MarkReadRequest {
+  repeated string notification_ids = 1;
+  bool all = 2;
+}
+
+message MarkReadResponse {}

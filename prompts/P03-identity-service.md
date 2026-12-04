@@ -2,7 +2,7 @@
 
 **Goal:** authorization for the whole system exactly as legacy (active role, menus, permission keys, project scope, hierarchy) with Keycloak-managed users.
 **Depends on:** P02.
-**Read first:** `prompts/_COMMON.md`, `spec/03`, `spec/04`, `spec/05 §3` (preferences), `spec/14 §1` (`PERMISSION/LIMIT_ROLE`), `spec/db/10_identity.sql`, `spec/db/11_identity_seed.sql`, `spec/proto/nitiflow/identity/v1/{authz,events}.proto`, `spec/15 §5.4–§6` (identity topics).
+**Read first:** `prompts/_COMMON.md`, `spec/03`, `spec/04`, `spec/05 §3` (preferences), `spec/14 §1` (`PERMISSION/LIMIT_ROLE`), `spec/db/10_identity.sql`, `spec/db/11_identity_seed.sql`, `spec/proto/assetflow/identity/v1/{authz,events}.proto`, `spec/15 §5.4–§6` (identity topics).
 **Legacy sources:** `api/shared-apis/authorization-service/**` (`rolecodes/reviewed.go`, `domain/role_hierarchy.go`, `auth_impl.go`, `user_impl.go`, `account_management_impl.go`, user-zone import), PRDs `scaffold/docs/01-modules/permission/**`, `mas_role.xlsx`.
 
 ## Scope
@@ -24,7 +24,7 @@ Standard. Permissions never in tokens (`spec/01 §5`).
 
 ## Acceptance
 1. `spec/04 §7` items 1–6.
-2. `spec/03 §8` items 2 (MFA forced for AdminNF), 3 (deactivated user loses access), 5 (role change effective ≤ 30 s) against the compose Keycloak.
+2. `spec/03 §8` items 2 (MFA forced for AdminAF), 3 (deactivated user loses access), 5 (role change effective ≤ 30 s) against the compose Keycloak.
 3. Importing a 50,001-row access file → rejected; 1 bad row in 1,000 → nothing imported, error file lists it.
 
 ## Definition of Done / Handoff

@@ -1,7 +1,7 @@
 -- payable schema core tables (spec/24–27). Run as mig_payable.
 \set ON_ERROR_STOP on
 SET search_path = payable;
-CALL public.nf_create_common_tables('payable');
+CALL public.af_create_common_tables('payable');
 
 CREATE TABLE purchase_order (
   id                uuid PRIMARY KEY DEFAULT uuidv7(),

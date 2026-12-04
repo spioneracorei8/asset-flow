@@ -4,7 +4,7 @@
 > ทุก service เขียน event ลงตาราง `outbox` ใน transaction เดียวกับข้อมูลธุรกิจ แล้วตัวส่ง (relay) ส่งเข้า Kafka — ข้อมูลไม่หาย ไม่ซ้ำ
 > ฝั่งรับใช้ตาราง `inbox` กันประมวลผลซ้ำ งานหนัก (สร้างใบแจ้งหนี้ทั้งเดือน, รายงานใหญ่) กระจายเป็นคิวให้หลายเครื่องช่วยกันทำ
 > gRPC ยังใช้สำหรับการอ่านข้อมูลและการตรวจสอบที่ผู้ใช้ต้องรอผลทันที (เช่น `PostingService/Prepare`)
-> Kafka นี้อยู่ **ภายใน** NitiFlow เท่านั้น — การส่งข้อมูลออกระบบอื่นแบบเดิม (Smart World, SSM, asset-management) ยังตัดทิ้งทั้งหมด
+> Kafka นี้อยู่ **ภายใน** Asset Flow เท่านั้น — การส่งข้อมูลออกระบบอื่นแบบเดิม (Smart World, SSM, asset-management) ยังตัดทิ้งทั้งหมด
 
 This document is normative (RFC 2119 words). It replaces the "outbox + gRPC change feed, no broker" design of earlier drafts (ADR 4 in `spec/01 §12`).
 
@@ -146,7 +146,7 @@ Consumers whose every replica must see every record (`identity.authz-change.v1`,
 ## 6. Topic catalogue (v1)
 Naming: `<owner-service>.<stream>.v<major>`; lowercase, `-` inside a segment (`spec/db/01_common.sql` CHECK). Partitions are a starting point (raise via provisioning). Retention: *events/commands* 14 days, *work* 3 days, *audit* 14 days, *compacted* infinite with `min.compaction.lag.ms=3600000`, `delete.retention.ms=86400000`.
 
-| Topic | Kind | Key | Producer(s) | Messages (`nitiflow.<svc>.v1.*`) | Consumer group → effect | Part. | Failure policy | Spec |
+| Topic | Kind | Key | Producer(s) | Messages (`assetflow.<svc>.v1.*`) | Consumer group → effect | Part. | Failure policy | Spec |
 |---|---|---|---|---|---|---|---|---|
 | `master.project.v1` | compacted | project id | master | `ProjectSnapshot` | `<svc>.ref-sync` in receivable, payable, ledger, identity, platform → `ref_project` | 6 | transient/permanent | 11 |
 | `master.unit.v1` | compacted | unit id | master | `UnitSnapshot` | `receivable.ref-sync` → `ref_unit` | 12 | transient/permanent | 12 |
@@ -196,12 +196,12 @@ Business results are identical to a sequential run because each item is independ
 | Part | Content |
 |---|---|
 | key | `outbox.record_key` UTF-8 (aggregate id / project id / user id as listed in §6) |
-| value | `nitiflow.common.v1.EventEnvelope`, protobuf binary |
+| value | `assetflow.common.v1.EventEnvelope`, protobuf binary |
 | headers | `event-id` (uuid), `event-type` (proto full name), `source` (service), `traceparent` (W3C), `content-type: application/x-protobuf` |
 
-### 8.2 Envelope and payload rules (`spec/proto/nitiflow/common/v1/event.proto`)
+### 8.2 Envelope and payload rules (`spec/proto/assetflow/common/v1/event.proto`)
 - `EventEnvelope{event_id, event_type, source_service, aggregate_type, aggregate_id, aggregate_version, occurred_at, actor_id, project_id, request_id, traceparent, payload (google.protobuf.Any)}`.
-- Event messages live in `proto/nitiflow/<svc>/v1/events.proto` (owner = producing service; commands live with the **consuming** service, e.g. `ConfirmPostingCommand` in `ledger/v1`). Names: facts in past tense (`InvoicePosted`), commands end with `Command`/`Requested`, snapshots end with `Snapshot`.
+- Event messages live in `proto/assetflow/<svc>/v1/events.proto` (owner = producing service; commands live with the **consuming** service, e.g. `ConfirmPostingCommand` in `ledger/v1`). Names: facts in past tense (`InvoicePosted`), commands end with `Command`/`Requested`, snapshots end with `Snapshot`.
 - Payloads carry everything the consumer needs for the main path (ids, business keys, document numbers, dates, amounts as decimal strings, line data); consumers must not call back the producer for the main path.
 - No personal data beyond names (no national ID, phone, e-mail, bank account number); bank accounts carry the last 4 digits only.
 - Size ≤ 256 KiB (DB CHECK); larger data → store a file through `platform` and send its file id.
@@ -227,12 +227,12 @@ ssl.truststore.type=PEM
 ssl.truststore.location=/etc/kafka/tls/ca.pem
 ssl.endpoint.identification.algorithm=https
 ssl.enabled.protocols=TLSv1.3
-ssl.principal.mapping.rules=RULE:^CN=([a-z0-9-]+),OU=nitiflow$/$1/,DEFAULT
+ssl.principal.mapping.rules=RULE:^CN=([a-z0-9-]+),OU=assetflow$/$1/,DEFAULT
 authorizer.class.name=org.apache.kafka.metadata.authorizer.StandardAuthorizer
 allow.everyone.if.no.acl.found=false
 super.users=User:kafka-broker;User:kafka-controller;User:kafka-admin
 ```
-- Certificates: subject `CN=<principal>,OU=nitiflow` in RFC 2253 form — with OpenSSL create it as `-subj "/OU=nitiflow/CN=<principal>"` (RDN order matters: `/CN=…/OU=…` renders as `OU=nitiflow,CN=…` and would not match the mapping rule); private key PKCS#8 PEM followed by the certificate chain in one file (principals: `kafka-broker`, `kafka-controller`, `kafka-admin`, and one per service: `identity`, `master`, `receivable`, `payable`, `ledger`, `platform`, `report`); SAN = DNS name of the node/service; validity ≤ 90 days, rotated automatically (cert-manager in Kubernetes); keys never baked into images.
+- Certificates: subject `CN=<principal>,OU=assetflow` in RFC 2253 form — with OpenSSL create it as `-subj "/OU=assetflow/CN=<principal>"` (RDN order matters: `/CN=…/OU=…` renders as `OU=assetflow,CN=…` and would not match the mapping rule); private key PKCS#8 PEM followed by the certificate chain in one file (principals: `kafka-broker`, `kafka-controller`, `kafka-admin`, and one per service: `identity`, `master`, `receivable`, `payable`, `ledger`, `platform`, `report`); SAN = DNS name of the node/service; validity ≤ 90 days, rotated automatically (cert-manager in Kubernetes); keys never baked into images.
 - `kafka-admin` is used only by `cmd/kafka-provision` and break-glass operators (WebAuthn-protected vault access).
 - Encryption at rest: broker data volumes on encrypted storage (LUKS / cloud KMS). Kafka is not the system of record; PostgreSQL is.
 

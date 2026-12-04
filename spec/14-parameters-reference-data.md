@@ -40,13 +40,13 @@ Values are copied from the legacy `mas_param` export (`spec/10 §3.1`). Any lega
 | `VAT/RATE` (new name; legacy VAT master) | default VAT rate 7 | percent | master (all) | all |
 
 ## 2. Reference / lookup tables
-All lookups keep legacy ids (stable for traceability, reports and migration): dedicated lookup tables store the legacy id in their `id` column (e.g. `invoice_status.id`, `wht_type.id`); the generic `master.lookup_value` table has a surrogate `id` and keeps the legacy id in `value_id`, unique per `lookup_type` — other tables reference the legacy id (e.g. `unit.unit_status_id` = `value_id` of type `UNIT_STATUS`). Thai names come from the legacy export; the values written below are the ones confirmed in legacy **code**. Owner service seeds them in a migration from the export file; AdminNF can edit names only (ids are fixed) unless marked "editable".
+All lookups keep legacy ids (stable for traceability, reports and migration): dedicated lookup tables store the legacy id in their `id` column (e.g. `invoice_status.id`, `wht_type.id`); the generic `master.lookup_value` table has a surrogate `id` and keeps the legacy id in `value_id`, unique per `lookup_type` — other tables reference the legacy id (e.g. `unit.unit_status_id` = `value_id` of type `UNIT_STATUS`). Thai names come from the legacy export; the values written below are the ones confirmed in legacy **code**. Owner service seeds them in a migration from the export file; AdminAF can edit names only (ids are fixed) unless marked "editable".
 
 | Lookup (legacy table / endpoint) | v2 owner | Known values from code | Notes |
 |---|---|---|---|
 | VAT types `mas-vat` | master | — | vendor VAT type drives PO VAT |
 | WHT types `mas-wht` | master | `W03031` used by auto-PO | code, name, rate, form ภ.ง.ด.3/53 |
-| Banks `mas-bank`, bank types, bank service types (per bank), bank fee types, bank alert types, credit fee types, barcode generation types (`mas-genbarcode-type`) | master | text-file banks KBANK, SCB; cheque layouts BAY, BBL, GSB, KBANK, KTB, LH, SCB, TMB/TTB, UOB | editable (AdminNF) |
+| Banks `mas-bank`, bank types, bank service types (per bank), bank fee types, bank alert types, credit fee types, barcode generation types (`mas-genbarcode-type`) | master | text-file banks KBANK, SCB; cheque layouts BAY, BBL, GSB, KBANK, KTB, LH, SCB, TMB/TTB, UOB | editable (AdminAF) |
 | Bank branches | master | — | `spec/13 §2` |
 | Fines `mas-fine` | master | F01–F09 | filtered by `is_common_fee` + dimension (`spec/11 §2.5`) |
 | Billing periods `mas-period`, discounts `mas-discount`, payment terms | master | — | project accounting tab |
@@ -64,7 +64,7 @@ All lookups keep legacy ids (stable for traceability, reports and migration): de
 | AP document types `mas-ap-doc-type`, PO statuses, PA statuses/types, PV statuses (1–3), petty-cash statuses (1–12), advance statuses (1–13), cheque item statuses (1–4) | payable | as listed | `spec/24–27` |
 | Employee advance credit per role `map-role-adv-payment` | identity | — | `spec/27 §2` |
 | Report types / templates `mas-report` | ledger | — | `spec/29 §4` |
-| Holidays | master | — | working-day calculations (mPay +1 working day); editable by AdminNF |
+| Holidays | master | — | working-day calculations (mPay +1 working day); editable by AdminAF |
 
 ## 3. Acceptance
 1. Migration report lists 0 unknown `mas_param` rows and 0 unmapped lookup values.

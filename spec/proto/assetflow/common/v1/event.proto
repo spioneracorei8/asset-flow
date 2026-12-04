@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package assetflow.common.v1;
+
+import "google/protobuf/any.proto";
+
+option go_package = "assetflow/gen/go/assetflow/common/v1;commonv1";
+
+// EventEnvelope is the value of every Kafka record (spec/15 §8). Producers write it to their outbox
+// table in the business transaction; the relay publishes it unchanged.
+message EventEnvelope {
+  string event_id = 1; // uuidv7 = outbox.event_id; consumers de-duplicate on it (inbox)
+  string event_type = 2; // fully-qualified name of the payload message, e.g. assetflow.receivable.v1.InvoicePosted
+  string source_service = 3; // identity | master | receivable | payable | ledger | platform | report
+  string aggregate_type = 4; // e.g. "invoice"
+  string aggregate_id = 5; // equals the Kafka record key unless the topic table says otherwise
+  int64 aggregate_version = 6; // row_version after the change; 0 when the aggregate has none
+  string occurred_at = 7; // RFC 3339
+  string actor_id = 8; // user id, or the system user for jobs
+  int32 project_id = 9; // 0 when not project-scoped
+  string request_id = 10;
+  string traceparent = 11; // W3C trace context
+  google.protobuf.Any payload = 12;
+}
+
+// JobWorkItem is one unit of a fan-out job (spec/15 §7.1), published to <svc>.work.v1.
+message JobWorkItem {
+  string job_execution_id = 1;
+  string job_code = 2;
+  string item_key = 3; // usually the project id
+  map<string, string> params = 4;
+}
+
+// AuditRecorded mirrors one audit_log row (spec/02 §4) for the central audit index (spec/06 §5).
+// before/after follow the masking rules of spec/03 §5 (no clear-text personal data).
+message AuditRecorded {
+  string audit_id = 1; // audit_log.id in the source service = platform.audit_event.id
+  string entity = 2;
+  string entity_id = 3;
+  string action = 4;
+  string actor_id = 5;
+  string actor_role = 6;
+  string at = 7; // RFC 3339
+  int32 project_id = 8;
+  bytes before_json = 9;
+  bytes after_json = 10;
+  string reason = 11;
+  string request_id = 12;
+}

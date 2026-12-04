@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package assetflow.ledger.v1;
+
+import "assetflow/common/v1/common.proto";
+
+option go_package = "assetflow/gen/go/assetflow/ledger/v1;ledgerv1";
+
+// PeriodService validates posting dates for all services (spec/29 §1).
+service PeriodService {
+  rpc ValidatePostingDate(ValidatePostingDateRequest) returns (ValidatePostingDateResponse);
+  rpc GetSelectableRange(GetSelectableRangeRequest) returns (GetSelectableRangeResponse);
+}
+
+enum PeriodScope {
+  PERIOD_SCOPE_UNSPECIFIED = 0;
+  PERIOD_SCOPE_AR = 1;
+  PERIOD_SCOPE_AP = 2;
+  PERIOD_SCOPE_GL = 3;
+  PERIOD_SCOPE_AR_GL = 4;
+}
+
+message ValidatePostingDateRequest {
+  int32 project_id = 1;
+  assetflow.common.v1.Date posting_date = 2;
+  PeriodScope scope = 3;
+}
+
+message ValidatePostingDateResponse {
+  bool open = 1;
+  string reason = 2; // ACCOUNTING_PERIOD_NOT_FOUND, PERIOD_LOCKED_AR, PERIOD_LOCKED_GL
+  string message_th = 3;
+}
+
+message GetSelectableRangeRequest {
+  int32 project_id = 1;
+  PeriodScope scope = 2;
+}
+
+message DateRange {
+  assetflow.common.v1.Date from = 1;
+  assetflow.common.v1.Date to = 2;
+}
+
+message GetSelectableRangeResponse {
+  repeated DateRange open_ranges = 1;
+}

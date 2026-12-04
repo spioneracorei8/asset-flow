@@ -13,7 +13,7 @@ Owner: `ledger`. Legacy: `gl-service/internal/core/services/{gl_posting_engine,g
 - Ordering of lines in every generated JV: Dr first, then description, then COA code (legacy).
 
 ## 2. Document types and policies
-`INVOICE, RECEIPT, PO, PV, PA, JV, PC, ADV` (+ CN/DN through INVOICE policy with their profiles). Each policy defines: profile for posting, cancel profile, `doc_no_type`, `ref_module`, `is_ar`. Cancel profiles: 5 INV, 6 REC, 9 PO, 18 PC, 26 PV, 28 CN, 29 DN, 31 REVERSE_RECON. Reconcile profiles 23/40/41 are not "source" postings (skipped when locating originals).
+`INVOICE, RECEIPT, PO, PV, PA, JV, PC, ADV` (+ CN/DN through INVOICE policy with their profiles). Each policy defines: profile for posting, cancel profile, `doc_no_type`, `ref_module`, `is_ar`. Cancel profiles: 5 INV, 6 REC, 9 PO, 18 PC, 26 PV, 28 CN, 29 DN, 31 REVERSE_RECONCILE. Reconcile profiles 23/40/41 are not "source" postings (skipped when locating originals).
 
 ## 3. Account pair configuration (ตั้งค่าคู่บัญชี, menu `config-gl`)
 - Header key (unique): `document_type, gl_code (source COA), dimension, is_ar, is_juristic, is_vat, is_developer`. Duplicate → validation error naming the existing config.

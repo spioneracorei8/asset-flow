@@ -4,16 +4,16 @@
 > service ที่ยังไม่มี proto ให้ prompt ของ module นั้นเขียนตามกติกาในไฟล์นี้
 
 ## 1. Rules
-- Location in the new repo: `proto/nitiflow/<service>/v1/*.proto`; copy `spec/proto/*` as the starting point.
+- Location in the new repo: `proto/assetflow/<service>/v1/*.proto`; copy `spec/proto/*` as the starting point.
 - `buf.yaml` v2, lint `STANDARD`, breaking `FILE`; CI runs `buf lint`, `buf format -d` (must be empty), `buf breaking --against '.git#branch=main'`.
 - Code generation: `buf.gen.yaml` with **pinned** plugin versions (protocolbuffers/go, connectrpc/go — connect-go **v2**, bufbuild/es). Generated code is committed under `gen/` or generated in CI — choose one in P00 and document it.
 - Each RPC has its own `XxxRequest`/`XxxResponse` (lint rule); streams return `XxxResponse`.
-- Money/rate/date are strings via `nitiflow.common.v1.Money|Rate|Date` (`spec/02 §2–3`). Enums start with `_UNSPECIFIED = 0`; legacy numeric ids map 1:1 to enum numbers where they exist.
-- Errors: gRPC status + `google.rpc.ErrorInfo{reason, domain="nitiflow.<svc>", metadata{message_th}}` + `google.rpc.BadRequest` for field violations (use `connect.NewError` + `ErrorDetail`).
-- Bulk endpoints return `repeated nitiflow.common.v1.ItemResult` unless the spec says all-or-nothing.
+- Money/rate/date are strings via `assetflow.common.v1.Money|Rate|Date` (`spec/02 §2–3`). Enums start with `_UNSPECIFIED = 0`; legacy numeric ids map 1:1 to enum numbers where they exist.
+- Errors: gRPC status + `google.rpc.ErrorInfo{reason, domain="assetflow.<svc>", metadata{message_th}}` + `google.rpc.BadRequest` for field violations (use `connect.NewError` + `ErrorDetail`).
+- Bulk endpoints return `repeated assetflow.common.v1.ItemResult` unless the spec says all-or-nothing.
 - Detail responses include `allowed_actions` computed server-side for the caller (drives buttons in UI).
 - Entity messages carry their own primary key as `id` (same as the table's `id`, `spec/02 §4`); requests and references use `<entity>_id`.
-- Kafka messages: payload messages in `events.proto` of the owning package (facts by the producer, commands by the consumer), always wrapped in `nitiflow.common.v1.EventEnvelope`; rules in `spec/15 §8`.
+- Kafka messages: payload messages in `events.proto` of the owning package (facts by the producer, commands by the consumer), always wrapped in `assetflow.common.v1.EventEnvelope`; rules in `spec/15 §8`.
 
 ## 2. Existing contracts (validated)
 | File | Services |
