@@ -14,7 +14,7 @@
 3. Load per service in dependency order into the `id`-keyed tables (`spec/10 §3` step 4: legacy ids as values, composite legacy keys into the `UNIQUE` columns, identity sequences reset afterwards); no outbox rows during load; files mirrored and hash-verified.
 3b. Messaging bootstrap (`spec/10 §3` step 4b): topics/ACLs provisioned, `REF_DATA_REPUBLISH` in master/ledger/identity, every consumer's `GetRefStats` equals the source counts before go-live.
 4. Reconciliation reports (`spec/10 §3` step 5) as Excel + job log; parallel-run comparison tooling for reports.
-5. Three rehearsals with timings; rollback procedure.
+5. Three rehearsals with timings; rollback procedure. Before each rehearsal run the legacy drift check (`checklists/legacy-baseline.md §2`): a legacy schema or data-rule change after the baseline (new table such as `mas_brand`, new column, changed status ids) must be reflected in the transform before the rehearsal counts.
 
 ## Sessions
 - A: extract + transform framework + identity/master. B: ledger + receivable + payable loads. C: files + reconciliation + rehearsal scripts.

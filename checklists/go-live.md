@@ -7,4 +7,5 @@
 - [ ] Kafka production cluster sized and tested: relay load test ≥ 2,000 records/s per service, broker-stop chaos test passed, month-end fan-out within the legacy job window.
 - [ ] Usability test (users 55+) passed; feedback fixed.
 - [ ] Owner decisions in `conflicts-and-decisions.md` §C recorded.
+- [ ] Legacy drift check (`bash _research/audit/legacy_drift.sh` after fetching every legacy repo) exits 0, or every listed commit is reviewed, ported into the specs and the baseline moved (`checklists/legacy-baseline.md`).
 - [ ] Business owner sign-off.

@@ -51,12 +51,14 @@ message UnitSnapshot {
 message CustomerSnapshot {
   string id = 1;
   string customer_code = 2;
-  string customer_type = 3;
-  string title = 4;
+  int32 customer_type_id = 3; // legacy mas_customer_type id (lookup CUSTOMER_TYPE)
+  int32 title_id = 4; // legacy title_name_id (lookup TITLE); 0 = no title
   string first_name = 5;
   string last_name = 6;
   bool is_active = 7;
   int32 row_version = 8;
+  string customer_type_code = 9; // CTYPE_1 resident, CTYPE_2 general customer (invoice rules use the code, spec/12 §2)
+  string display_name = 10; // title + first + last per the TITLE is_space rule (spec/12 §2), copied onto documents
 }
 
 // VendorSnapshot — topic master.vendor.v1, key = vendor id. Tax id excluded (a person's tax id is a national ID).

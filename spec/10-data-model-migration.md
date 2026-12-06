@@ -9,7 +9,7 @@
 | `db/00_roles_schemas.sql` | extensions (`btree_gist`, `pgcrypto`), schemas, `mig_*`/`svc_*` roles, default privileges, `rpt_*` schemas |
 | `db/01_common.sql` | procedure creating, in every schema: Kafka `outbox`, `inbox`, `dead_letter` (`spec/15`), idempotency keys, job schedule/execution/execution items, audit log, doc sequence/profile, **parameter**, `ref_project` |
 | `db/10_identity.sql` | users, roles, hierarchy, menus, permissions, role-permission (+log), user roles + scopes, preferences, advance credit, import log |
-| `db/11_identity_seed.sql` | system user, 20 canonical roles, hierarchy, 60 menus, 254 permission keys (no role→permission matrix) |
+| `db/11_identity_seed.sql` | system user, 20 canonical roles, hierarchy, 62 menus, 268 permission keys (no role→permission matrix) |
 | `db/20_master.sql` | company, project (+ratio month), COA template, project COA, fines, banks/branches, project bank accounts, unit, customer (+address, encrypted PII), unit-customer, vendor (+bank accounts), contracts (+installments, change requests), phone directory, lookups (`lookup_value`, `wht_type`, `fine_master`, `work_category`), holidays |
 | `db/30_receivable.sql` | invoice (+customers, lines, carry-forward, notes, history, auto-invoice history, water-meter readings), advance balances/usages, receipts (+items, payments, differences), AR import, async operations, `rpt_receivable` views |
 | `db/40_payable.sql` | PO (+items, history, evidence), PA (+docs, active mapping), PV, cheque register/items/lot counter, petty cash (+vouchers), advance payment, direct PO, auto-PO payments/periods/items, `rpt_payable` view |
@@ -28,6 +28,9 @@ Every table has a single-column primary key named `id` (`spec/02 §4`; checked b
 | `mas_doc_no` running rows via HTTP | local `doc_sequence` | gap-free, no network |
 | PII in clear | encrypted + blind index | PDPA |
 | status names in several spellings | lookup tables with legacy ids + CHECK | same ids for traceability |
+| `mas_customer.customer_type_id`, `title_name_id` (no inactive reason column) | `customer.customer_type_id`, `title_id` (legacy ids, lookups `CUSTOMER_TYPE` with the code, `TITLE` with `is_space`); `inactive_reason` NULL for migrated rows | invoice rules use `CTYPE_1/2` and the display-name rule (`spec/12 §2`) |
+| `mas_brand`, `mas_developer` (legacy 2026-12-04, soft delete) | `master.brand`, `master.developer` with legacy ids; rows with `deleted_at` migrated as deleted | project references keep working (`spec/13 §2.1`) |
+| `trans_journal_voucher.is_cross_bank` (legacy 2026-12-04) | `journal.is_cross_bank` | partial use of cross-bank deposits (`spec/22 §4.1`) |
 | floats in fine calculation | NUMERIC everywhere | exactness |
 
 ## 3. Migration plan (executed by P15; rehearsed ≥ 3 times)

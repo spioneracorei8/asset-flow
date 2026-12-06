@@ -1,6 +1,6 @@
 # Traceability — legacy screens/services → v2 spec → prompt
 
-Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (adds v2 RPC, screen path and test ids). Legacy frontend has 113 `page.tsx` routes under these groups.
+Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (adds v2 RPC, screen path and test ids). Legacy frontend has 115 `page.tsx` routes under these groups (baseline `checklists/legacy-baseline.md`).
 
 | Legacy route (web/backoffice/src/app) | Legacy backend | v2 spec | Prompt |
 |---|---|---|---|
@@ -9,6 +9,7 @@ Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (a
 | `master/project` (all tabs) | master-service | 11 | P05 |
 | `master/unit`, `master/customer` | master-service | 12 | P05 |
 | `master/vendor`, `master/bankbranch` | master-service | 13 | P05 |
+| `master/brand`, `master/developer` (added in legacy 2026-12-04) | master-service `mas_brand` / `mas_developer` | 13 §2.1 | P05 |
 | `master/config-gl` | master/gl-service | 28 §3 | P06 |
 | `master/import-new-project` | import-service | 12 §5, 23 | P05, P08 |
 | `master/validate-ar` | import/invoice-service | 23 §3 | P08 |
@@ -37,7 +38,7 @@ Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (a
 | (new, internal) | Asset Flow's own Apache Kafka (outbox → topics → consumers) replacing in-process HTTP calls after commit, DB polling between services and PostgreSQL LISTEN/NOTIFY | 15 | P02 + module prompts |
 | (new) | — | 05 (themes/preferences), 24 §7 (auto-PO payments screen), 35 §3 (approver inbox), 40 (phase 2) | P04, P09, P14, P2x |
 
-## Full screen inventory (all 113 legacy `page.tsx` routes — generated 2026-12-03, 0 unmapped)
+## Full screen inventory (all 115 legacy `page.tsx` routes — generated 2026-12-03, rows 114–115 added 2026-12-06, 0 unmapped)
 | # | Legacy page (`web/backoffice/src/app/…`) | v2 spec | Prompt | Note |
 |---|---|---|---|---|
 | 1 | `(root)` | 05 §4 | P04 |  |
@@ -153,13 +154,16 @@ Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (a
 | 111 | `report/statement-report` | 33 | P13 |  |
 | 112 | `select-role` | 04 §1.2 | P04 | role switcher |
 | 113 | `todo-list` | 35 | P14 |  |
+| 114 | `master/brand` | 13 §2.1 | P05 | legacy 2026-12-04 |
+| 115 | `master/developer` | 13 §2.1 | P05 | legacy 2026-12-04 |
 
 ## Legacy backend route groups (from `_research/audit/legacy-routes.txt`, 732 route lines)
 | Legacy router (service) | v2 spec | Prompt |
 |---|---|---|
 | authorization `auth/user/role/accounting` routers | 03, 04 | P03 |
 | master `project_router` (88), `master_router` (lookups), `customer/unit/vendor/bank_branch/cal_common_fee/report_template/mas_report/master_monthend/master_receipt` | 11–14, 29 | P05, P06, P13 |
-| master `gl_config_router` | 28 §3 | P06 |
+| master `gl_config_router` (incl. `/mas-gl/open-item` account picker → 30 §2) | 28 §3, 30 §2 | P06, P12 |
+| master `mas_brand_router`, `mas_developer_router` (`/brands`, `/developers`) | 13 §2.1 | P05 |
 | master `document_router` (generate / generate-block) | 07 | P02 |
 | master `project_import/customer_unit_import/ar_import/advance_import` + import-service | 12 §5, 23 | P05, P08 |
 | master `contract_ap_purchase_order_job_router`, `contract_ar_invoice_job_router` | 21 §5, 24 §8 | P07, P09 |
@@ -174,9 +178,11 @@ Implementation keeps the live version of this table in `docs/TRACEABILITY.md` (a
 | AP `accounting_todo` | 35 | P14 |
 | gl `chart_of_accounts/period_close/monthend_config/preview_gl/gl` | 28, 29 | P06 |
 | gl `journal_voucher/card_recurring/bank_statement` | 30, 31 | P12 |
-| gl `cheque_register` | 25 §3 | P10 |
+| gl `cheque_register` (incl. `/:id/cheque-items`, `/cheque-items/:itemId/status`, legacy 2026-12-04) | 25 §3 | P10 |
 | gl `financial_report_request` | 32 | P13 |
 | report-accounting, report | 33 | P13 |
 | file, notification | 06 | P02 |
 | scheduler (`scheduler_router`, `crm_sync_job_router`, workers) | 08 | P02 + owners; CRM/Site Service/bill-payment parts **cut** |
 | init-service (`GET /master`, health) | scaffold/demo service returning static master data — no business function, not ported | — |
+| payment-service (`payment_link_router`: BEAM payment links, last commit 2026-04-03) | **cut** (01 §1 — BEAM) | — |
+| `api/NITI-FLOW` (Bruno API collections, no code) | request examples only, not a rules source | — |

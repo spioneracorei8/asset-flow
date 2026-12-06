@@ -15,7 +15,7 @@ Fixed (legacy code wins):
 - Verified unchanged: posting limits 200/500/2,000; card limits 600 months, 500 batch/list, 50 manual lines, amount ≤ 999,999,999.99, auto-recognise retries 1 min / 5 min, ≤ 200 failures in summary; receipt print ≤ 50, ≤ 3 advance accounts, overpay 0–10 baht; text-file record widths (KBANK DCT 178/742/99, MCL 82/738/99, SCB 96/109/355/816/138/196/31 + SHA1 header); vendor/project/contract messages from round 2.
 
 ## 2. Rename to Asset Flow
-Product name Asset Flow; technical id `assetflow`; prefix `af`; repo `asset-flow/`; legacy references unchanged; package folder name `nitiflow-system/` kept (renaming it would break the working session and links — the owner can rename it later, see README). 291 replacements by script, proto directory and realm file renamed, intros rewritten by hand. Re-validated DDL, protos, realm import + token, Kafka mTLS (validation log 2026-12-04).
+Product name Asset Flow; technical id `assetflow`; prefix `af`; repo `asset-flow/`; legacy references unchanged; package folder renamed `nitiflow-system/` → `asset-flow-system/` at the owner's request (same day). 291 replacements by script, proto directory and realm file renamed, intros rewritten by hand. Re-validated DDL, protos, realm import + token, Kafka mTLS (validation log 2026-12-04).
 
 ## 3. Delegated decisions
 `checklists/conflicts-and-decisions.md` §D (D-1 … D-10): CRM-owned project fields editable in Asset Flow; ใบต้นทาง message reworded; CN/DN legacy behaviour kept; prosecute labels from invoice-service; water readings committed with the invoice; "รายการที่รอผ่านใบเสร็จ" definition; text-file sequence; `.xlsx` only; phase-2 activation code; async PO card messages.

@@ -214,8 +214,10 @@ CREATE TABLE petty_cash (
   row_version   integer NOT NULL DEFAULT 1
 );
 CREATE UNIQUE INDEX petty_cash_code_uniq ON petty_cash (project_id, pc_code);
--- only one open petty cash per project (open = statuses 1..5)
-CREATE UNIQUE INDEX petty_cash_one_open ON petty_cash (project_id) WHERE status_id IN (1,2,3,4,5);
+-- "only one open petty cash per project" is a use-case rule (spec/27 §1), checked under a per-project advisory lock:
+-- legacy (2026-12-02) does not count a DRAFT petty cash that has an APPROVED WHT request and no PO, which a partial
+-- unique index cannot express. Index for the check:
+CREATE INDEX petty_cash_project_status_idx ON petty_cash (project_id, status_id);
 
 CREATE TABLE petty_cash_voucher (
   id            uuid PRIMARY KEY DEFAULT uuidv7(),

@@ -15,7 +15,7 @@ Petty cash (vouchers, items, calculation, submit/approve/reject chain, accountin
 Standard.
 
 ## Acceptance
-`spec/27 §6` items 1–6; petty-cash VAT 3-dp-then-2-dp golden test; status mapping table test for advance ↔ PO/PA/PV.
+`spec/27 §6` items 1–6 and 9–11; `spec/25 §4` item 9 (PV cancel reverts advances, with P10); petty-cash VAT 3-dp-then-2-dp golden test; status mapping table test for advance ↔ PO/PA/PV.
 
 ## Definition of Done / Handoff
 Standard.

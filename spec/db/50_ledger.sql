@@ -158,6 +158,7 @@ CREATE TABLE journal (
   vendor_customer_name text,
   bank_balance_coa_id integer,
   transfer_at       timestamptz,
+  is_cross_bank     boolean NOT NULL DEFAULT false,          -- pending-transfer deposit "ยอดยกมาก่อนบริหาร/cross bank": auto-clear may cut it partially (spec/22 §4.1, spec/30 §3)
   is_reversed       boolean NOT NULL DEFAULT false,
   reversed_by_journal_id uuid REFERENCES journal(id),
   original_journal_id    uuid REFERENCES journal(id),

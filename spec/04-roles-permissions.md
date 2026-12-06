@@ -21,7 +21,7 @@ Canonical role codes (v2 stores these; legacy aliases are accepted only by the o
 | `FinanceManager` | ผู้จัดการฝ่ายการเงิน | `SMN-Financemg` | Finance |
 | `Finance` | เจ้าหน้าที่การเงิน | `SMN-Finance` | Finance |
 | `Director` | ผู้อำนวยการ (Business Development) | `SMN-Director` | Management |
-| `RegionalManager` | ผู้จัดการภาค (RM) | `SMN-Areamg`, `SMN-Zonemg`, `ssm_regionalmg` | RM |
+| `RegionalManager` | ผู้จัดการภาค (RM) | `SMN-Areamg`, `SMN-Zonemg`, `SMN-Regionalmg`, `ssm_regionalmg` | RM |
 | `ProjectManager` | ผู้จัดการโครงการ (PM) | `SMN-Projectmg` | Management |
 | `VillageManager` | ผู้จัดการหมู่บ้าน (VM) | `SMN-Villagemg` | BM/VM |
 | `BuildingManager` | ผู้จัดการอาคาร (BM) | `SMN-Buildingmg` | BM/VM |
@@ -71,12 +71,12 @@ v2 key format: `<menu_code>:<action>` (e.g. `invoice:approval`, `project:project
 | รายรับ (AR) | `ar` (group), `invoice`, `receipt`, `statement`, `validate-ar`, `card-recurring` | ใบแจ้งหนี้, ใบเสร็จรับเงิน, Statement, ตรวจสอบลูกหนี้ |
 | รายจ่าย (AP) | `purchase-order`, `pa`, `pv`, `direct-po`, `petty-cash`, `adv-payment`, `textfile` | ใบตั้งเบิก (PO), PA, Payment Voucher, จ่ายตรง, เงินสดย่อย, เงินทดรองจ่าย, Text File ธนาคาร |
 | บัญชี (GL) | `adj-account`, `card-recurring`, `cheque-account`, `coa-account`, `period-close`, `report-template`, `tax-account`, `upload-statement`, `send-finance-report` | ปรับปรุงรายการ, Card Recurring, ทะเบียนเช็ค, ผังบัญชี, ปิดงวด, แบบฟอร์มงบ, บัญชีภาษี, อัปโหลด Statement, ส่งงบการเงิน |
-| ข้อมูลหลัก | `project`, `unit`, `customer`, `vendor`, `bankbranch`, `config-gl`, `import-new-project` | โครงการ, ห้อง/แปลง, ลูกค้า, ผู้จำหน่าย, สาขาธนาคาร, ตั้งค่าคู่บัญชี, นำเข้าโครงการใหม่ |
+| ข้อมูลหลัก | `project`, `unit`, `customer`, `vendor`, `bankbranch`, `config-gl`, `import-new-project`, `brand`, `developer` | โครงการ, ห้อง/แปลง, ลูกค้า, ผู้จำหน่าย, สาขาธนาคาร, ตั้งค่าคู่บัญชี, นำเข้าโครงการใหม่, แบรนด์, ผู้พัฒนาโครงการ (legacy permission codes `mas-brand`, `mas-developer`, `spec/13 §2.1`) |
 | จัดการผู้ใช้ | `account-management`, `role-management`, `user-management` | |
 | รายงาน | `report` (+ `report-1` … `report-28`, `statement-report`) | see `spec/33` |
 | Phase 2 | `debt-collection`, `legal-case`, `bank-recon`, `fixed-asset`, `budget`, `cash-forecast`, `procurement`, `resident-portal-admin`, `approval-workflow` | see `spec/40` |
 
-Roles, hierarchy, menus and the permission keys per menu are seeded by `spec/db/11_identity_seed.sql` (validated: 20 roles, 12 hierarchy links, 60 menus, 254 keys, idempotent re-run); each module spec states which keys guard which action.
+Roles, hierarchy, menus and the permission keys per menu are seeded by `spec/db/11_identity_seed.sql` (validated 2026-12-06: 20 roles, 12 hierarchy links, 62 menus, 268 keys, idempotent re-run — `checklists/validation-log.md`); each module spec states which keys guard which action.
 
 ### 3.3 Role → permission matrix
 The authoritative matrix is **data** in legacy table `role_has_permission`. It MUST be migrated, not re-typed:
@@ -92,6 +92,8 @@ WHERE r.is_active
 ORDER BY 1, 3, 4;
 ```
 `identity` imports this CSV through `migrate-permissions` (maps legacy role codes via §1, legacy keys to `<menu>:<action>`), prints unmapped rows, and refuses to finish while any row is unmapped.
+
+Keys with no legacy row (v2 makes a screen-only or unchecked legacy action explicit) get this default grant in the same migration, then the owner reviews them in Role Management (D-12): `invoice:post_gl` (Refresh GL of an invoice — legacy had no check beyond the preview-GL page) → every role holding `invoice:preview_gl`; `project:coa:direct_create`, `project:coa:direct_update` → `AccountingManager` (`spec/11 §2.6`); `brand:*`, `developer:*` → the roles holding legacy `mas-brand` / `mas-developer` rows (when the legacy export has no such rows: no grant — AdminAF grants them in Role Management); `project:project_contract:approval` → the roles holding legacy `project_contract` `approval`. Legacy role codes are matched **case-insensitively after trimming** (legacy `rolecodes.Canonical`).
 
 For a **fresh install without legacy data**, P03 proposes a default matrix derived from the module specs' role rules and PRD RBAC tables, the business owner approves it, and AdminAF loads it through Role Management (never hard-coded). Module specs restate the mandatory rules that do not depend on data (§4).
 
@@ -143,3 +145,4 @@ Per user: theme colour preset or custom primary colour, font size (`ปกติ
 4. Zone import sets new RM for project P → previous RM removed from P only; Director replaced on all projects of that RM.
 5. Permission migration with an unknown legacy key → command fails listing the key.
 6. Role permission change takes effect without re-login: normally within 2 s (Kafka eviction), at most 30 s (cache TTL) if the broadcast is delayed.
+7. Migration grants `invoice:post_gl` to exactly the roles that hold `invoice:preview_gl`; legacy code `smn-regionalmg` (any case) maps to `RegionalManager`.

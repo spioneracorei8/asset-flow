@@ -21,7 +21,7 @@ Kubernetes manifests, mTLS, network policies, secrets, observability, load and s
 - A: k8s + mTLS + secrets. B: observability + load. C: security + backup/DR. D: usability + go-live.
 
 ## Acceptance
-`spec/03 §8` items 4 and 8; every item of `checklists/qa-gates.md` (G1–G10), `security.md`, `go-live.md` signed off.
+`spec/03 §8` items 4 and 8; every item of `checklists/qa-gates.md` (G1–G10), `security.md`, `go-live.md` signed off; final legacy drift check (`checklists/legacy-baseline.md §2`) shows no unreviewed legacy commit.
 
 ## Definition of Done / Handoff
 Standard.

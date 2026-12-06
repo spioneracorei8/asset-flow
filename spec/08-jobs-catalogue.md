@@ -20,7 +20,7 @@ Mode **fan-out** (marked *FO* below): the scheduler writes one `job_execution_it
 | 8 | `AR_RETRY_PROCESSING_INVOICES` | receivable | `*/1 * * * *` | resume async invoice create/cancel jobs left in PROCESSING after a crash | 20 |
 | 8b | `AR_RETRY_PROCESSING_CANCELLATIONS` | receivable | `*/20 * * * *` | finish bulk cancel-all invoice operations stuck in PROCESSING (legacy `RETRY_PROCESSING_CANCEL_INVOICES`) | 21 |
 | 9 | `AR_AUTO_PO_INVOICE` | receivable | `*/30 * * * *` | process pending auto-PO invoice requests recorded by the consumer of `payable.auto-po.v1` (retry cadence of legacy): project-wide developer invoice per auto-PO period (amounts copied from POs, COA remap by parameter `PO/AUTO_INVOICE`) | 21 |
-| 10 | `AP_CONTRACT_PO` | payable | `0 1 * * *` (batch 50) | *FO* POs from AP contract installments due | 24 |
+| 10 | `AP_CONTRACT_PO` | payable | `0 1 * * *` (batch 100 posting-date groups, legacy cap) | *FO* POs from AP contract installments due | 24 |
 | 11 | `AP_AUTO_PO_SERVICE_REPAIR` | payable | `0 9 25-31,1 * *` | *FO* **replaces Site-Service pull**: for low-rise AP projects, reads the month's service (S001) and repair (R001) vendor payments recorded **in Asset Flow** (`spec/24 §auto-PO`), creates one PO per category split by the period's developer/juristic ratio, leaves it at `รออนุมัติโดยบัญชี`; marks the period complete when both categories succeeded | 24 |
 | 12 | `CARD_RECURRING_AUTO_RECOGNIZE_AP_NON_JURISTIC` | ledger | `0 22 3 * *` | *FO* | 31 |
 | 13 | `CARD_RECURRING_AUTO_RECOGNIZE_AR` | ledger | `0 22 4 * *` | *FO* | 31 |

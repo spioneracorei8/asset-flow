@@ -18,7 +18,7 @@ Legacy: `report-accounting-service` (incl. `docs/ledger-report.md`, `docs/cashfl
 | report-2 | งบกระแสเงินสด (Statement of Cash Flow) | PDF, Excel | project, posting date (month end), show opening detail | `docs/cashflow-report-task.md` |
 | report-3 | รายงานสรุปรับเงิน | Excel | project(s), date range, method | report-service receipt_summary |
 | report-4 | รายงานสรุปจ่ายเงิน | PDF, Excel | project, date range, PV status | report-service payment_voucher_report |
-| report-5 | บัญชีแยกประเภท (General ledger) | PDF, Excel | project, accounts SPECIFIC/RANGE, DATE_RANGE / AS_OF_DATE, open-item only | `docs/ledger-report.md` |
+| report-5 | บัญชีแยกประเภท (General ledger) | PDF, Excel | project (optional for the all-projects Excel), accounts SPECIFIC/RANGE, DATE_RANGE / AS_OF_DATE, open-item only | `docs/ledger-report.md`; **all-projects Excel** (legacy `POST /ledger-report/export/once/excel`, `e32277b`/`db87de7`, 2026-12-03): no project → every project in the user's scope (all projects only for unrestricted users; empty scope → nothing), one workbook, **one sheet**, project code and project name columns right after the document number, balances computed per project; open-item filter "as of" uses `cleared_at` (a line cleared after the as-of date is still open — `f6880ea`, `ce649e6`, `4df9e77`); open pending-transfer / updated open-item credit amounts = credit − cleared amount (`b7a82dc`, `c660b9f`) |
 | report-6 | งบทดลอง (Trial balance) | PDF, Excel | project, period/date range, level | report-service trial_balance |
 | report-7 | รายงานใบแจ้งหนี้ | PDF, Excel | project, date range, type, status | invoice_report |
 | report-8 | รายงาน Aging ลูกหนี้ | PDF, Excel | project, as-of date, buckets | aging_report |
@@ -33,6 +33,8 @@ Legacy: `report-accounting-service` (incl. `docs/ledger-report.md`, `docs/cashfl
 | report-28 | รายงานรับเงินประจำวัน | PDF, Excel | project, date, cashier | report-service daily_receipt_report |
 | statement-report | รายงาน Statement | Excel | project(s), date window | report-service bank_statement_report |
 | daily jobs | ใบแจ้งหนี้แนวราบ, ติดตามค่าส่วนกลาง | Excel to inbox | job params | scheduler-service invoice_horizontal / common_fee_collection |
+
+Report rules are ported from the legacy report code **at the baseline commit** of `checklists/legacy-baseline.md` (`report-accounting-service`, `report-*` services); legacy fixes after 2026-11-28 that change numbers or layout and are already in the baseline: AR aging co-owners aggregated into one invoice row (`587f10e`) and group headers with full COA code + suffix + name (`26e33a5`); sales-tax report duplicate rows removed (`1d748bb`); ledger items above. A later legacy report fix found by the drift check is ported the same way before go-live.
 
 ## 3. Verification (required for each report)
 1. Golden data set (synthetic project with known postings) → expected totals in `testdata/reports/<report>.json`.

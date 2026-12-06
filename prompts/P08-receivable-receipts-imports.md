@@ -12,7 +12,7 @@ Receipts (3 types), advance balances, differences, payment lines, prosecute chec
 1. ReceiptService + AdvanceService + ArImportService; advisory lock per (project, customer, advance account type).
 2. Auto-clear decision and posting (`spec/22 §4.1`), reversal on cancel.
 3. Cancellation flow incl. cross-month request approved/rejected only by accounting roles.
-4. Screens: receipt wizard (customer/unit → invoices → payments → differences → review with GL preview), list/detail, cancel approvals, imported-advance correction, Validate AR (list, delete rules, export errors).
+4. Screens: receipt wizard (customer/unit → invoices → payments → differences → review with GL preview), list/detail, cancel approvals, imported-advance correction, Validate AR (list, filters, export errors — no delete, `spec/23 §3`).
 5. Print ≤ 50 receipts (original + copy) with configurable issuer text; exports.
 
 ## Sessions
@@ -23,7 +23,7 @@ Standard.
 
 ## Acceptance
 1. `spec/22 §8` items 1–8; `spec/23 §4` items 1–4.
-2. Auto-clear posting dates per case (mPay +1 working day with the holiday table; transfer/cheque; card; cross-month → today with FIFO deposits).
+2. Auto-clear posting dates per case (mPay +1 working day with the holiday table; transfer/cheque; card; cross-month → today with one deposit chosen by exact transfer date-time + bank: exact amount first, else partial use of a cross-bank deposit, else rejected — `spec/22 §4.1`, acceptance 4).
 
 ## Definition of Done / Handoff
 Standard.

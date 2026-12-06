@@ -45,7 +45,9 @@ Difference kinds: `OVER_SHORT` (เงินขาด/เกิน), `REFUND` (�
 | mPay | 60 | payment date + 1 working day |
 | transfer (same month) / cheque | 61 (auto) | payment date |
 | credit card | 61 | receipt date |
-| cross-month transfer | 62 (pending transfer) | today; consumes pending-transfer deposits FIFO by transfer date + bank; Dr pending-transfer COA (param by project VAT) |
+| cross-month transfer (payment date's month/year ≠ the current month/year) | 62 (pending transfer) | today; consumes **one** pending-transfer deposit (rule below); Dr pending-transfer COA (param `RECEIPT_GL` by project VAT) |
+
+Cross-month deposit choice (legacy `gl-service` `decideAutoClear` + `allocateExactMatch` + `FindPendingTransferDeposits`, code at `d9f3f4d` 2026-12-04 — **not FIFO**): candidates are pending-transfer JVs of the project, not deleted, not reversed, whose `transfer_at` equals the payment date-time **exactly** (wall-clock, to the second), whose balance leg is the receiving bank account's balance COA, with a deposit leg not cleared and remaining amount > 0, ordered by JV creation time then line id. (1) The first candidate whose remaining amount **equals** the receipt amount (2 dp) is used in full; (2) otherwise the first candidate flagged `is_cross_bank` (ยอดยกมาก่อนบริหาร / cross bank, set when the pending-transfer JV was created, `spec/30 §3`) with remaining ≥ the receipt amount is used **partially** for the receipt amount (it stays open for later receipts); never several deposits. No candidate → the receipt is rejected with `ไม่สามารถสร้างใบเสร็จได้ เพราะไม่มีเงินโอนรอตรวจสอบที่ตรงกับวันที่โอนและยอดเงิน`. When a deposit becomes fully used, the balance (debit) leg of the same pending-transfer JV is stamped cleared with the same clear id, so neither leg shows in open items; reversing the clearing JV restores both (legacy `clearPendingTransferBankLegsTx`, `833fdbb`). Cheque and credit card never look for deposits.
 Legs: Cr incoming (receipt bank leg), Dr balance account via month-end config. Open items stamped cleared. Reverse = doc 63. (Document numbers 60–63 are code-verified in `gl-service/internal/core/services/auto_clear_decide_impl.go`; their profile code names come from the legacy `mas_doc_no_profile` export, `spec/07 §3`.) The receipt is rejected if auto-clear validation fails (validate before create).
 
 ## 5. Cancel (FR-9)
@@ -73,7 +75,7 @@ Legs: Cr incoming (receipt bank leg), Dr balance account via month-end config. O
 1. Net 1,000.00, paid 1,005.00 → OVER_SHORT 5.00 allowed; paid 1,150.00 → REFUND 150 allowed, ADVANCE 150 allowed, OVER_SHORT 150 rejected.
 2. Paid 995 (short 5) with OVER_SHORT → ok; short 15 → rejected.
 3. Advance deduction from 4 accounts → rejected.
-4. Transfer dated 2026-10-28, receipt 2026-11-02 → GL posting today, doc 62 consumes pending deposit FIFO.
+4. Transfer dated 2026-10-28 10:15:00, receipt in November: pending deposits 500.00 and 1,000.00 at that exact time and bank → a 1,000.00 receipt uses the 1,000.00 deposit in full (doc 62, posting today) and both legs of that JV leave the open-item list; a 300.00 receipt with only a non-cross-bank 500.00 deposit → rejected with the exact message; with a cross-bank 500.00 deposit → 300.00 used, 200.00 still open; transfer time differing by one second → no candidate.
 5. OnsiteAdmin cancels a cross-month receipt → status 3; Accounting approves → status 2, invoices back to OVERDUE/WAITING correctly, reversal + doc 63.
 6. Concurrent receipts using the same advance account → no negative balance.
 7. Invoice with prosecute status 2: user without `receipt:approval` → blocked with the exact message; user with it → allowed.

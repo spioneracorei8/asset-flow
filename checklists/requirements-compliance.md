@@ -18,7 +18,7 @@ Source: the first message of the package-building session (role prompt §1–§9
 | Background jobs, scheduler, queues, external services | `spec/08` (every legacy cron → v2 job or cut), `spec/15` (queues), `spec/01 §1` (every external integration listed as cut) |
 | Logging, error handling, transactions | `spec/01 §10`, `spec/02 §1.3, §6, §8` |
 | Existing tests and testing convention | master prompt rule 9 (port legacy `*_test.go` cases), `spec/02 §9`, golden vectors in specs |
-| Reuse existing implementations; no new patterns without need | master prompt rule 10; `prompts/_COMMON.md` constraint 5 (one shared package per concern) |
+| Reuse existing implementations; no new patterns without need | master prompt rule 10; `prompts/_COMMON.md` constraint 6 (one shared package per concern) |
 
 ### §2 Architecture & coding convention
 | Rule | How the package applies it |
@@ -30,7 +30,7 @@ Source: the first message of the package-building session (role prompt §1–§9
 | 5 Database access | SQL-first (legacy used raw SQL) with sqlc/pgx, no ORM (`spec/01 §2`) |
 | 6 Dependency injection | constructor injection in `cmd/<svc>/main.go`, as legacy `main.go` (`spec/02 §1.1`) |
 | 7 Transaction management | one use case = one transaction; per-item isolation where legacy had it; outbox in the same transaction (`spec/02 §1.3`, `spec/15 §4`) |
-| 8 Shared components / utilities first | `pkg/*`, `web/src/components`; `_COMMON.md` constraint 5 |
+| 8 Shared components / utilities first | `pkg/*`, `web/src/components`; `_COMMON.md` constraint 6 |
 | 9 Avoid duplication | master prompt rule 10 |
 | 10 No unrelated refactoring | master prompt rule 11 (scope) |
 
@@ -73,7 +73,7 @@ Source: the first message of the package-building session (role prompt §1–§9
 |---|---|
 | Framework/version, component structure, UI library | **Rebuild note:** owner asked for latest Next.js and a simpler UI → `spec/05` design system and page patterns (P-LIST … P-PRINT) |
 | Form validation, API service pattern | React Hook Form + Zod mirroring server rules; server-only data access (BFF) (`spec/02 §10`) |
-| Loading / error / empty states | `spec/05`; `_COMMON.md` constraint 8 |
+| Loading / error / empty states | `spec/05`; `_COMMON.md` constraint 9 |
 | Permission-aware UI | `allowed_actions` from the server (`spec/09 §1`) |
 | Consistent UX, no duplicate components | page patterns; shared components |
 

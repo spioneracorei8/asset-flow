@@ -23,7 +23,7 @@ PO lifecycle, amounts, approvals (incl. skip-PM and main-responsible), ACC accru
 Standard.
 
 ## Acceptance
-1. `spec/24 §9` items 1–9; `spec/27 §6` items 7–8.
+1. `spec/24 §9` items 1–11; `spec/27 §6` items 7–8.
 2. Exhaustive table test of create-status and approve transitions for every combination of the four approval keys × main_resp × PM-skip (expected outcomes generated from the legacy functions).
 
 ## Definition of Done / Handoff

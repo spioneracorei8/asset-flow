@@ -23,7 +23,7 @@ Invoices, notes, cancel/requests, advance deduction (auto + cancel), carry-forwa
 Standard. Decimal everywhere (legacy float fine math must match golden vectors).
 
 ## Acceptance
-1. `spec/20 §8` items 1–9; `spec/21 §9` items 1–10.
+1. `spec/20 §8` items 1–12; `spec/21 §9` items 1–11; `spec/08 §3` item 2 and `spec/15 §12` item 6 with the real job `AR_FINE_INVOICE` (one failing project does not stop the others; the summary lists it; a re-run creates nothing new for the successful projects).
 2. `spec/34` acceptance for invoice and CN/DN PDFs and invoice/water exports.
 3. Kill-and-resume test for async create and bulk cancel.
 

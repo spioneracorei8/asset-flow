@@ -13,7 +13,7 @@ Values are copied from the legacy `mas_param` export (`spec/10 §3.1`). Any lega
 | `INVOICE/COMMON_FEE` | common-fee COA (fine formula branch) | COA code(s) | receivable | invoice fine job |
 | `INVOICE/FINE` | fine COA | COA code | receivable | fine job |
 | `INVOICE/COLLECTION_FEE` | collection-fee COA | COA code | receivable | fine job |
-| `PO/AUTO_INVOICE` | auto-PO developer invoice COA remap | `src|dst,src|dst` (COA ids) | receivable | auto-PO invoice job |
+| `PO/AUTO_INVOICE` | auto-PO developer invoice COA remap | `src\|dst,src\|dst` (COA ids) | receivable | auto-PO invoice job |
 | `PO/SKIP_PM` | COAs that skip the PM approval step | COA list | payable | PO flow |
 | `PO/EXCLUDE_VAT` | COAs without VAT on PO | COA list | payable | PO, auto-PO |
 | `PO/NO_CAL_DEVELOPER` | COAs billed 100 % to juristic | COA list | payable | PO amounts |
@@ -51,9 +51,10 @@ All lookups keep legacy ids (stable for traceability, reports and migration): de
 | Fines `mas-fine` | master | F01–F09 | filtered by `is_common_fee` + dimension (`spec/11 §2.5`) |
 | Billing periods `mas-period`, discounts `mas-discount`, payment terms | master | — | project accounting tab |
 | Provinces, districts, sub-districts, zip codes | master | — | address master `spec/12 §4` |
-| Customer types, titles, identity types (1/2/3), unit statuses (1 AVAILABLE, 4 SHOP_AP), unit-customer types (1 owner, 4 Migrate, 5 AP Owner), address types (1–4) | master | as listed | `spec/12` |
+| Customer types (`CUSTOMER_TYPE`, attrs.code `CTYPE_1` ลูกบ้าน / `CTYPE_2` ลูกค้าทั่วไป — rules use the code), titles (`TITLE`, attrs.`is_space` = space between title and first name), identity types (1/2/3), unit statuses (1 AVAILABLE, 4 SHOP_AP; 6 excluded from the invoice unit picker), unit-customer types (1 owner UCT_1, 2 UCT_2, 3 UCT_3, 4 Migrate UCT_4, 5 AP Owner UCT_5), address types (1–4) | master | as listed | `spec/12` |
 | Business units `mas-bu` | master | 1 Low Rise AP, 3 high-rise (code constants) | project scope + rules |
-| Project statuses (4 = juristic), project types, dimensions (1 low-rise, 2 high-rise), brands, developers, account systems, board positions, phone types, contract statuses / payment types | master | as listed | `spec/11`, `spec/13` |
+| Project statuses (4 = juristic), project types, dimensions (1 low-rise, 2 high-rise), account systems, board positions, phone types, contract statuses / payment types | master | as listed | `spec/11`, `spec/13` |
+| Brands `mas_brand`, developers `mas_developer` — own tables `master.brand` / `master.developer` (legacy ids kept, soft delete), maintained on their own screens | master | — | `spec/13 §2.1` |
 | Work categories `mas_work_category` (code, name, COA) | master | `S001`, `R001` | auto-PO `spec/24 §7` |
 | COA request statuses, project COA options | master | DRAFT/PENDING/APPROVED/REJECTED | `spec/11 §2.6` |
 | Document types (`INVOICE, RECEIPT, PO, PV, PA, JV, PC, ADV`), account types GL, monthend ids (4 = AMORTIZE) | ledger | as listed | `spec/28`, `spec/29` |

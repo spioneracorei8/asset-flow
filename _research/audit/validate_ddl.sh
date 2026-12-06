@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Re-runnable validation of spec/db/*.sql on a throw-away PostgreSQL 18 container.
-# Usage: bash _research/audit/validate_ddl.sh   (from nitiflow-system/)
+# Usage: bash _research/audit/validate_ddl.sh   (from asset-flow-system/)
 set -euo pipefail
 C=af-ddl-test
 DB_DIR="$(cd "$(dirname "$0")/../../spec/db" && pwd)"
@@ -82,12 +82,15 @@ RESET ROLE;
 
 -- master
 SET ROLE svc_master;
-SELECT pg_temp.expect_ok('customer', $q$INSERT INTO master.customer (id, customer_code, customer_type, identity_type, first_name, created_by) VALUES ('01890000-0000-7000-8000-0000000000c1','C0001','CUSTOMER',1,'สมชาย','01890000-0000-7000-8000-000000000001')$q$);
+SELECT pg_temp.expect_ok('customer', $q$INSERT INTO master.customer (id, customer_code, customer_type_id, identity_type, first_name, created_by) VALUES ('01890000-0000-7000-8000-0000000000c1','C0001',2,1,'สมชาย','01890000-0000-7000-8000-000000000001')$q$);
 SELECT pg_temp.expect_ok('customer address type 1', $q$INSERT INTO master.customer_address (customer_id, address_type, address_line) VALUES ('01890000-0000-7000-8000-0000000000c1',1,'1/1')$q$);
 SELECT pg_temp.expect_fail('customer address duplicate type', $q$INSERT INTO master.customer_address (customer_id, address_type, address_line) VALUES ('01890000-0000-7000-8000-0000000000c1',1,'2/2')$q$);
 SELECT pg_temp.expect_fail('customer address same_as itself', $q$INSERT INTO master.customer_address (customer_id, address_type, same_as) VALUES ('01890000-0000-7000-8000-0000000000c1',2,2)$q$);
 SELECT pg_temp.expect_ok('lookup value', $q$INSERT INTO master.lookup_value (lookup_type, value_id, name_th) VALUES ('UNIT_STATUS',1,'AVAILABLE')$q$);
 SELECT pg_temp.expect_fail('lookup duplicate type/value', $q$INSERT INTO master.lookup_value (lookup_type, value_id, name_th) VALUES ('UNIT_STATUS',1,'dup')$q$);
+SELECT pg_temp.expect_ok('customer inactive without reason (legacy)', $q$UPDATE master.customer SET is_active = false WHERE customer_code = 'C0001'$q$);
+SELECT pg_temp.expect_ok('brand', $q$INSERT INTO master.brand (name, created_by) VALUES ('AP','01890000-0000-7000-8000-000000000001')$q$);
+SELECT pg_temp.expect_ok('developer', $q$INSERT INTO master.developer (name, created_by) VALUES ('AP (Thailand)','01890000-0000-7000-8000-000000000001')$q$);
 SELECT pg_temp.expect_fail('vendor code prefix', $q$INSERT INTO master.vendor (vendor_code, business_type, name_th, created_by) VALUES ('V99001',1,'x','01890000-0000-7000-8000-000000000001')$q$);
 RESET ROLE;
 
@@ -97,7 +100,8 @@ SELECT pg_temp.expect_ok('cheque lot A', $q$INSERT INTO payable.cheque_register 
 SELECT pg_temp.expect_fail('cheque range overlap same account', $q$INSERT INTO payable.cheque_register (project_id, lot_number, bank_account_id, cheque_start_no, cheque_end_no, cheque_count, purchase_date, created_by) VALUES (1,'L2',10,'100040','100060',21,'2026-01-01','01890000-0000-7000-8000-000000000001')$q$);
 SELECT pg_temp.expect_ok('same range other account', $q$INSERT INTO payable.cheque_register (project_id, lot_number, bank_account_id, cheque_start_no, cheque_end_no, cheque_count, purchase_date, created_by) VALUES (1,'L3',11,'100040','100060',21,'2026-01-01','01890000-0000-7000-8000-000000000001')$q$);
 SELECT pg_temp.expect_ok('petty cash open', $q$INSERT INTO payable.petty_cash (project_id, pc_code, status_id, period_yyyymm, limit_amount, created_by) VALUES (1,'PC1',1,202601,5000,'01890000-0000-7000-8000-000000000001')$q$);
-SELECT pg_temp.expect_fail('second open petty cash', $q$INSERT INTO payable.petty_cash (project_id, pc_code, status_id, period_yyyymm, limit_amount, created_by) VALUES (1,'PC2',2,202601,5000,'01890000-0000-7000-8000-000000000001')$q$);
+-- one open petty cash per project is a use-case rule (spec/27 §1), not a constraint: the DDL accepts a second row
+SELECT pg_temp.expect_ok('second open petty cash accepted by DDL (use case enforces)', $q$INSERT INTO payable.petty_cash (project_id, pc_code, status_id, period_yyyymm, limit_amount, created_by) VALUES (1,'PC2',2,202601,5000,'01890000-0000-7000-8000-000000000001')$q$);
 SELECT pg_temp.expect_ok('auto po period', $q$INSERT INTO payable.auto_po_period (project_id, yyyymm) VALUES (1,202601)$q$);
 SELECT pg_temp.expect_fail('auto po period duplicate month', $q$INSERT INTO payable.auto_po_period (project_id, yyyymm) VALUES (1,202601)$q$);
 SELECT pg_temp.expect_ok('cheque lot counter', $q$INSERT INTO payable.cheque_lot_counter (project_id, last_no) VALUES (1,1)$q$);
